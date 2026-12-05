@@ -4,6 +4,7 @@
 - Fixed the **version test** to validate the version format instead of a hardcoded value.
 - Corrected the **docstrings** for the reveal, health, reset, and cipherdir unmount operations to match their actual behavior.
 - Clarified the **ADR-05** note that the gocryptfs passfile is also used during cipherdir initialization.
+- Removed the obsolete **jinja** option from the **VS Code** launch configuration.
 
 ## [0.7.4] - 2026-11-21
 - Renamed the Docker image and container to **hidden-s3**.

@@ -13,7 +13,6 @@
                 "--reload"
             ],
             "envFile": "/etc/hidden/.env",
-            "jinja": true,
             "justMyCode": true
         },
         {
