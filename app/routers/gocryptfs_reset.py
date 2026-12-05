@@ -45,7 +45,7 @@ async def gocryptfs_reset_router(
 ) -> Response:
     """
     Permanently remove all encrypted storage data and secrets after
-    verifying the master password, returning Hidden to its
+    verifying the master password, returning the storage to its
     uninitialized state.
     """
     await gocryptfs_reset(master_password=data.master_password)

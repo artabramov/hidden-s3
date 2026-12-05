@@ -17,8 +17,9 @@ async def gocryptfs_health() -> dict:
     Return the current gocryptfs runtime status.
 
     Suitable for client-side polling of cipherdir initialization,
-    mount state, and watchdog liveness. The watchdog is considered
-    alive if its heartbeat is recent.
+    mount state, VersityGW credentials and process state, and watchdog
+    liveness. The watchdog is considered alive if its heartbeat is
+    recent.
     """
     config = get_config()
 

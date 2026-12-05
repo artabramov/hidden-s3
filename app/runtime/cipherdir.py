@@ -125,7 +125,7 @@ async def cipherdir_unmount(mountpoint: str) -> None:
     """
     Unmount a gocryptfs mountpoint using fusermount3. The command is
     provided by fuse3, which is installed in the application image.
-    Raises error if the unmount operation fails.
+    Raise InternalServerError if the unmount operation fails.
     """
     process = await asyncio.create_subprocess_exec(
         "fusermount3",

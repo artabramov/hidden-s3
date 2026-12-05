@@ -20,7 +20,9 @@ async def gocryptfs_health_router() -> GocryptfsHealthResponse:
     """
     Returns the current gocryptfs runtime state for polling: whether
     the cipherdir is initialized, whether it is mounted, whether the
-    watchdog heartbeat is alive, and basic local time metadata.
+    VersityGW credentials exist, whether the VersityGW process is
+    running, whether the watchdog heartbeat is alive, and basic local
+    time metadata.
 
     Always returns HTTP 200 with a snapshot body. Clients should poll
     this endpoint and inspect the boolean fields rather than treating

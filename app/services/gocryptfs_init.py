@@ -28,7 +28,7 @@ log = logging.getLogger(__name__)
 # in process listings (argv) and to bypass TTY-based input behavior.
 # The passphrase is written to a temporary file in tmpfs (/dev/shm)
 # and passed using -passfile. The file exists only for the duration
-# of the mount operation and is removed immediately after use.
+# of the init or mount operation and is removed immediately after use.
 
 # NOTE (ADR-06): Cipherdir initialization is a one-time operation.
 # The service creates the gocryptfs filesystem and all related secrets

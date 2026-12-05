@@ -16,8 +16,9 @@ log = logging.getLogger(__name__)
 
 async def gocryptfs_reveal(master_password: str) -> tuple[str, str, str]:
     """
-    Decrypt and return the stored gocryptfs passphrase using the
-    provided master password.
+    Decrypt the stored gocryptfs passphrase using the provided master
+    password, then use it to decrypt the VersityGW root credentials.
+    Return the passphrase, access key, and secret key.
     """
     config = get_config()
 
