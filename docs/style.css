@@ -22,7 +22,7 @@ img {
 
 .display-1 {
   user-select: none;
-  font-size: calc(2rem + 5.2vw);
+  font-size: calc(1.9rem + 5.0vw);
 }
 
 .display-5 {
@@ -38,7 +38,7 @@ img {
 
 .hidden-light {
   font-weight: 200;
-  color: #606060;
+  color: #444;
 }
 
 .hidden-bold, .hidden-light {
