@@ -5,8 +5,12 @@ import logging
 import os
 
 from app.config import get_config
-from app.constants import GOCRYPTFS_PASSPHRASE_LENGTH
+from app.constants import (
+    GOCRYPTFS_INIT_COMPLETED,
+    GOCRYPTFS_PASSPHRASE_LENGTH,
+)
 from app.errors import BadGatewayError
+from app.hooks import hooks
 from app.locks import lock_manager
 from app.io import delete, isfile, write
 from app.security.encryption import encrypt_passphrase
@@ -108,4 +112,5 @@ async def gocryptfs_init(master_password: str) -> tuple[str, str]:
 
             raise
 
+    await hooks.emit(GOCRYPTFS_INIT_COMPLETED)
     return access_key, secret_key

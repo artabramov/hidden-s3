@@ -33,3 +33,30 @@ class TestConstants(unittest.TestCase):
         )
         self.assertEqual(constants.VERSITY_DATA_DIRNAME, "data")
         self.assertEqual(constants.VERSITY_IAM_DIRNAME, "iam")
+        self.assertEqual(constants.EXTENSIONS_PACKAGE, "extensions")
+
+    def test_exposes_hook_events(self):
+        self.assertEqual(
+            constants.GOCRYPTFS_INIT_COMPLETED,
+            "gocryptfs_init:completed",
+        )
+        self.assertEqual(
+            constants.GOCRYPTFS_MOUNT_COMPLETED,
+            "gocryptfs_mount:completed",
+        )
+        self.assertEqual(
+            constants.GOCRYPTFS_UNMOUNT_COMPLETED,
+            "gocryptfs_unmount:completed",
+        )
+        self.assertEqual(
+            constants.GOCRYPTFS_REVEAL_COMPLETED,
+            "gocryptfs_reveal:completed",
+        )
+        self.assertEqual(
+            constants.GOCRYPTFS_ROTATE_COMPLETED,
+            "gocryptfs_rotate:completed",
+        )
+        self.assertEqual(
+            constants.GOCRYPTFS_RESET_COMPLETED,
+            "gocryptfs_reset:completed",
+        )

@@ -6,7 +6,9 @@ import logging
 import os
 
 from app.config import get_config
+from app.constants import GOCRYPTFS_RESET_COMPLETED
 from app.errors import UnauthorizedError
+from app.hooks import hooks
 from app.io import delete, isdir, ismount, listdir, read, rmtree
 from app.locks import lock_manager
 from app.runtime.cipherdir import cipherdir_unmount
@@ -60,3 +62,5 @@ async def gocryptfs_reset(master_password: str) -> None:
         await delete(config.GOCRYPTFS_PASSPHRASE_PATH)
         await delete(config.VERSITY_ACCESS_KEY_PATH)
         await delete(config.VERSITY_SECRET_KEY_PATH)
+
+    await hooks.emit(GOCRYPTFS_RESET_COMPLETED)

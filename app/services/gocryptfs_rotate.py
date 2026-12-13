@@ -5,7 +5,9 @@ import asyncio
 import logging
 
 from app.config import get_config
+from app.constants import GOCRYPTFS_ROTATE_COMPLETED
 from app.errors import UnauthorizedError
+from app.hooks import hooks
 from app.locks import lock_manager
 from app.io import read, write
 from app.security.encryption import decrypt_passphrase, encrypt_passphrase
@@ -47,3 +49,5 @@ async def gocryptfs_rotate(
             config.GOCRYPTFS_PASSPHRASE_PATH,
             passphrase_encrypted_changed,
         )
+
+    await hooks.emit(GOCRYPTFS_ROTATE_COMPLETED)

@@ -50,7 +50,8 @@ async def gocryptfs_init_router(
     root credentials.
 
     This endpoint is intended for one-time initialization immediately
-    after installation.
+    after installation. On success, it executes the hooks registered
+    for `GOCRYPTFS_INIT_COMPLETED`.
     """
     access_key, secret_key = await gocryptfs_init(
         data.master_password,

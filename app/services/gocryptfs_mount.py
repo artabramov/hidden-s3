@@ -5,7 +5,9 @@ import asyncio
 import logging
 
 from app.config import get_config
+from app.constants import GOCRYPTFS_MOUNT_COMPLETED
 from app.errors import BadGatewayError, UnauthorizedError
+from app.hooks import hooks
 from app.locks import lock_manager
 from app.io import isdir, ismount, mkdir, read
 from app.runtime.cipherdir import cipherdir_mount, cipherdir_unmount
@@ -95,3 +97,5 @@ async def gocryptfs_mount(master_password: str) -> None:
                 log.exception("msg=gocryptfs_mount_rollback_failed")
 
             raise
+
+    await hooks.emit(GOCRYPTFS_MOUNT_COMPLETED)

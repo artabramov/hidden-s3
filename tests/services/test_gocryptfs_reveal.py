@@ -6,6 +6,7 @@ from contextlib import contextmanager
 from types import SimpleNamespace
 from unittest.mock import AsyncMock, MagicMock, patch
 
+from app.constants import GOCRYPTFS_REVEAL_COMPLETED
 from app.errors import UnauthorizedError
 from app.locks import lock_manager
 from app.services.gocryptfs_reveal import gocryptfs_reveal
@@ -45,12 +46,17 @@ class TestGocryptfsReveal(unittest.IsolatedAsyncioTestCase):
                 "app.services.gocryptfs_reveal.versity_read",
                 new=AsyncMock(return_value=("ключ", "secret-key")),
             ) as versity_read,
+            patch(
+                "app.services.gocryptfs_reveal.hooks",
+                new=MagicMock(emit=AsyncMock()),
+            ) as hooks,
             patch("app.services.gocryptfs_reveal.log") as log,
         ):
             yield SimpleNamespace(
                 read=read,
                 decrypt=decrypt,
                 versity_read=versity_read,
+                hooks=hooks,
                 log=log,
             )
 
@@ -59,8 +65,12 @@ class TestGocryptfsReveal(unittest.IsolatedAsyncioTestCase):
             self.assertTrue(lock_manager._lock.locked())
             return "ключ", "secret-key"
 
+        async def emitted(name):
+            self.assertFalse(lock_manager._lock.locked())
+
         with self._patched() as mocks:
             mocks.versity_read.side_effect = read_credentials
+            mocks.hooks.emit.side_effect = emitted
             result = await gocryptfs_reveal(_PASSWORD)
 
         self.assertEqual(
@@ -77,6 +87,7 @@ class TestGocryptfsReveal(unittest.IsolatedAsyncioTestCase):
             "/secrets/secret",
             _PASSPHRASE,
         )
+        mocks.hooks.emit.assert_awaited_once_with(GOCRYPTFS_REVEAL_COMPLETED)
 
     async def test_rejects_invalid_password(self):
         with self._patched() as mocks:
@@ -86,6 +97,7 @@ class TestGocryptfsReveal(unittest.IsolatedAsyncioTestCase):
 
         mocks.log.warning.assert_called_once_with("msg=passphrase_invalid")
         mocks.versity_read.assert_not_awaited()
+        mocks.hooks.emit.assert_not_awaited()
 
     async def test_propagates_unexpected_decrypt_error(self):
         with self._patched() as mocks:
@@ -103,3 +115,4 @@ class TestGocryptfsReveal(unittest.IsolatedAsyncioTestCase):
                 await gocryptfs_reveal(_PASSWORD)
 
         mocks.log.warning.assert_not_called()
+        mocks.hooks.emit.assert_not_awaited()

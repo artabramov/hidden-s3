@@ -203,6 +203,11 @@ enabled for the S3 API and WebGUI with a certificate and private key.
 The management API still needs TLS at the infrastructure level. Without
 TLS, network traffic may be intercepted.
 
+- **Malicious extensions.** Extensions run inside the application
+process with full access to its internal state. Installing an extension
+requires the same access as modifying the application code, so a
+malicious extension is equivalent to a modified application.
+
 ## Security audit
 
 The project uses three security analysis tools:

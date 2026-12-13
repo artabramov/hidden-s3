@@ -50,7 +50,8 @@ async def gocryptfs_mount_router(
     """
     Mounts encrypted application storage. It decrypts the stored
     gocryptfs passphrase with the provided master password and uses
-    that passphrase to mount the cipherdir.
+    that passphrase to mount the cipherdir. On success, it executes the
+    hooks registered for `GOCRYPTFS_MOUNT_COMPLETED`.
     """
     await gocryptfs_mount(master_password=data.master_password)
     return Response(status_code=status.HTTP_204_NO_CONTENT)

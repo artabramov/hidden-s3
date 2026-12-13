@@ -46,7 +46,8 @@ async def gocryptfs_reset_router(
     """
     Permanently remove all encrypted storage data and secrets after
     verifying the master password, returning the storage to its
-    uninitialized state.
+    uninitialized state. On success, execute the hooks registered for
+    `GOCRYPTFS_RESET_COMPLETED`.
     """
     await gocryptfs_reset(master_password=data.master_password)
     return Response(status_code=status.HTTP_204_NO_CONTENT)

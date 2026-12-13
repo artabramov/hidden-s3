@@ -6,6 +6,7 @@ from contextlib import contextmanager
 from types import SimpleNamespace
 from unittest.mock import AsyncMock, MagicMock, call, patch
 
+from app.constants import GOCRYPTFS_RESET_COMPLETED
 from app.errors import UnauthorizedError
 from app.locks import lock_manager
 from app.services.gocryptfs_reset import gocryptfs_reset
@@ -70,6 +71,10 @@ class TestGocryptfsReset(unittest.IsolatedAsyncioTestCase):
                 "app.services.gocryptfs_reset.delete",
                 new=AsyncMock(),
             ) as delete,
+            patch(
+                "app.services.gocryptfs_reset.hooks",
+                new=MagicMock(emit=AsyncMock()),
+            ) as hooks,
             patch("app.services.gocryptfs_reset.log") as log,
         ):
             yield SimpleNamespace(
@@ -82,6 +87,7 @@ class TestGocryptfsReset(unittest.IsolatedAsyncioTestCase):
                 listdir=listdir,
                 rmtree=rmtree,
                 delete=delete,
+                hooks=hooks,
                 log=log,
             )
 
@@ -101,8 +107,12 @@ class TestGocryptfsReset(unittest.IsolatedAsyncioTestCase):
             self.assertEqual(path, "/secrets/passphrase")
             return b"encrypted"
 
+        async def emitted(name):
+            self.assertFalse(lock_manager._lock.locked())
+
         with self._patched() as mocks:
             mocks.read.side_effect = read_passphrase
+            mocks.hooks.emit.side_effect = emitted
             mocks.isdir.side_effect = [True, True, False]
             mocks.listdir.return_value = ["nested", "note.txt"]
             await gocryptfs_reset(_PASSWORD)
@@ -127,6 +137,7 @@ class TestGocryptfsReset(unittest.IsolatedAsyncioTestCase):
                 call("/secrets/secret"),
             ],
         )
+        mocks.hooks.emit.assert_awaited_once_with(GOCRYPTFS_RESET_COMPLETED)
 
     async def test_skips_unmount_and_cipherdir_when_absent(self):
         with self._patched() as mocks:
@@ -156,6 +167,7 @@ class TestGocryptfsReset(unittest.IsolatedAsyncioTestCase):
 
         mocks.listdir.assert_not_awaited()
         mocks.delete.assert_not_awaited()
+        mocks.hooks.emit.assert_not_awaited()
 
     async def test_rejects_invalid_password(self):
         with self._patched() as mocks:
@@ -166,6 +178,7 @@ class TestGocryptfsReset(unittest.IsolatedAsyncioTestCase):
         mocks.log.warning.assert_called_once_with("msg=passphrase_invalid")
         mocks.versity_stop.assert_not_awaited()
         mocks.delete.assert_not_awaited()
+        mocks.hooks.emit.assert_not_awaited()
 
     async def test_propagates_unexpected_decrypt_error(self):
         with self._patched() as mocks:

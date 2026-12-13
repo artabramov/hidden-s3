@@ -6,6 +6,7 @@ from contextlib import contextmanager
 from types import SimpleNamespace
 from unittest.mock import AsyncMock, MagicMock, call, patch
 
+from app.constants import GOCRYPTFS_MOUNT_COMPLETED
 from app.errors import BadGatewayError, UnauthorizedError
 from app.locks import lock_manager
 from app.services.gocryptfs_mount import gocryptfs_mount
@@ -83,6 +84,10 @@ class TestGocryptfsMount(unittest.IsolatedAsyncioTestCase):
                 "app.services.gocryptfs_mount.cipherdir_unmount",
                 new=AsyncMock(),
             ) as cipherdir_unmount,
+            patch(
+                "app.services.gocryptfs_mount.hooks",
+                new=MagicMock(emit=AsyncMock()),
+            ) as hooks,
             patch("app.services.gocryptfs_mount.log") as log,
         ):
             yield SimpleNamespace(
@@ -96,6 +101,7 @@ class TestGocryptfsMount(unittest.IsolatedAsyncioTestCase):
                 versity_start=versity_start,
                 versity_stop=versity_stop,
                 cipherdir_unmount=cipherdir_unmount,
+                hooks=hooks,
                 log=log,
             )
 
@@ -130,11 +136,16 @@ class TestGocryptfsMount(unittest.IsolatedAsyncioTestCase):
             self.assertEqual(path, "/mount")
             return False
 
+        async def emitted(name):
+            self.assertFalse(lock_manager._lock.locked())
+
         with self._patched() as mocks:
             mocks.ismount.side_effect = unmounted
+            mocks.hooks.emit.side_effect = emitted
             await gocryptfs_mount(_PASSWORD)
 
         self._assert_started(mocks)
+        mocks.hooks.emit.assert_awaited_once_with(GOCRYPTFS_MOUNT_COMPLETED)
         mocks.mkdir.assert_not_awaited()
         mocks.read.assert_awaited_once_with("/secrets/passphrase")
         mocks.versity_read.assert_awaited_once_with(
@@ -167,6 +178,7 @@ class TestGocryptfsMount(unittest.IsolatedAsyncioTestCase):
         mocks.log.warning.assert_called_once_with("msg=mountpoint_exists")
         mocks.read.assert_not_awaited()
         mocks.decrypt.assert_not_called()
+        mocks.hooks.emit.assert_not_awaited()
 
     async def test_rejects_invalid_password(self):
         with self._patched() as mocks:
@@ -176,6 +188,7 @@ class TestGocryptfsMount(unittest.IsolatedAsyncioTestCase):
 
         mocks.log.warning.assert_called_once_with("msg=passphrase_invalid")
         mocks.cipherdir_mount.assert_not_awaited()
+        mocks.hooks.emit.assert_not_awaited()
 
     async def test_propagates_unexpected_decrypt_error(self):
         with self._patched() as mocks:
@@ -216,6 +229,7 @@ class TestGocryptfsMount(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(str(caught.exception), "start")
         mocks.versity_stop.assert_awaited_once_with()
         mocks.cipherdir_unmount.assert_awaited_once_with("/mount")
+        mocks.hooks.emit.assert_not_awaited()
         mocks.log.exception.assert_called_once_with(
             "msg=gocryptfs_mount_failed",
         )

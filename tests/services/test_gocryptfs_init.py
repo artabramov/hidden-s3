@@ -6,7 +6,10 @@ from contextlib import contextmanager
 from types import SimpleNamespace
 from unittest.mock import AsyncMock, MagicMock, call, patch
 
-from app.constants import GOCRYPTFS_PASSPHRASE_LENGTH
+from app.constants import (
+    GOCRYPTFS_INIT_COMPLETED,
+    GOCRYPTFS_PASSPHRASE_LENGTH,
+)
 from app.errors import BadGatewayError
 from app.locks import lock_manager
 from app.services.gocryptfs_init import gocryptfs_init
@@ -71,6 +74,10 @@ class TestGocryptfsInit(unittest.IsolatedAsyncioTestCase):
                 "app.services.gocryptfs_init.delete",
                 new=AsyncMock(),
             ) as delete,
+            patch(
+                "app.services.gocryptfs_init.hooks",
+                new=MagicMock(emit=AsyncMock()),
+            ) as hooks,
             patch("app.services.gocryptfs_init.log") as log,
         ):
             yield SimpleNamespace(
@@ -83,6 +90,7 @@ class TestGocryptfsInit(unittest.IsolatedAsyncioTestCase):
                 cipherdir_create=cipherdir_create,
                 versity_create=versity_create,
                 delete=delete,
+                hooks=hooks,
                 log=log,
             )
 
@@ -92,8 +100,12 @@ class TestGocryptfsInit(unittest.IsolatedAsyncioTestCase):
             self.assertEqual(path, "/secrets/passphrase")
             return False
 
+        async def emitted(name):
+            self.assertFalse(lock_manager._lock.locked())
+
         with self._patched() as mocks:
             mocks.isfile.side_effect = absent
+            mocks.hooks.emit.side_effect = emitted
             result = await gocryptfs_init(_PASSWORD)
 
         self.assertEqual(result, ("access-key", "secret-key"))
@@ -124,6 +136,7 @@ class TestGocryptfsInit(unittest.IsolatedAsyncioTestCase):
         )
         mocks.delete.assert_not_awaited()
         mocks.log.warning.assert_not_called()
+        mocks.hooks.emit.assert_awaited_once_with(GOCRYPTFS_INIT_COMPLETED)
 
     async def test_rejects_existing_artifacts(self):
         cases = (
@@ -156,6 +169,7 @@ class TestGocryptfsInit(unittest.IsolatedAsyncioTestCase):
 
                 mocks.log.warning.assert_called_once_with(message)
                 mocks.delete.assert_not_awaited()
+                mocks.hooks.emit.assert_not_awaited()
                 if skipped == "generate":
                     mocks.generate.assert_not_called()
                 else:
@@ -186,6 +200,7 @@ class TestGocryptfsInit(unittest.IsolatedAsyncioTestCase):
                         await gocryptfs_init(_PASSWORD)
 
                 self.assertEqual(str(caught.exception), name)
+                mocks.hooks.emit.assert_not_awaited()
                 mocks.log.exception.assert_called_once_with(
                     "msg=gocryptfs_initialization_failed",
                 )

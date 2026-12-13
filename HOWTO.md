@@ -2,6 +2,7 @@
 
 - [How to enable TLS for S3 and WebGUI](#how-to-enable-tls-for-s3-and-webgui)
 - [How to mount cipherdir directly with gocryptfs](#how-to-mount-cipherdir-directly-with-gocryptfs)
+- [How to add an extension](#how-to-add-an-extension)
 
 ## How to enable TLS for S3 and WebGUI
 
@@ -71,3 +72,54 @@ Unmount when finished:
 ```sh
 sudo fusermount3 -u /mnt/recovered
 ```
+
+## How to add an extension
+
+Extensions react to successful management API operations through hooks.
+They run inside the application process as trusted code, so install
+only extensions you would accept as changes to the application itself.
+
+Create a package in the `extensions` directory, using
+`extensions/example_extension` as a template:
+
+```python
+# extensions/notify/__init__.py
+
+import logging
+
+from app.constants import GOCRYPTFS_MOUNT_COMPLETED
+from app.hooks import HookEvent, HookManager
+
+log = logging.getLogger(__name__)
+
+
+async def mount_gocryptfs(event: HookEvent) -> None:
+    log.info("msg=storage_mounted unix_timestamp=%s", event.unix_timestamp)
+
+
+def register(manager: HookManager) -> None:
+    manager.on(GOCRYPTFS_MOUNT_COMPLETED, mount_gocryptfs)
+```
+
+Hooks are available for `GOCRYPTFS_INIT_COMPLETED`,
+`GOCRYPTFS_MOUNT_COMPLETED`, `GOCRYPTFS_UNMOUNT_COMPLETED`,
+`GOCRYPTFS_REVEAL_COMPLETED`, `GOCRYPTFS_ROTATE_COMPLETED`, and
+`GOCRYPTFS_RESET_COMPLETED`. Each hook receives the event name, the
+request identifier, and the Unix time; secrets are never passed to it.
+
+Enable the extension in `.env`:
+
+```dotenv
+ENABLED_EXTENSIONS=notify
+```
+
+Then rebuild and run the container:
+
+```sh
+make install
+```
+
+Hooks run sequentially after the operation completes, each limited by
+`HOOK_TIMEOUT_SECONDS`. A failing or slow hook is logged and does not
+affect the API response. A missing or failing extension stops the
+application from starting, so check the container logs after enabling.

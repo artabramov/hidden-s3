@@ -5,7 +5,9 @@ import asyncio
 import logging
 
 from app.config import get_config
+from app.constants import GOCRYPTFS_UNMOUNT_COMPLETED
 from app.errors import ServiceUnavailableError, UnauthorizedError
+from app.hooks import hooks
 from app.locks import lock_manager
 from app.io import ismount, read
 from app.runtime.cipherdir import cipherdir_unmount
@@ -48,3 +50,5 @@ async def gocryptfs_unmount(
             pass  # nosec B110
 
         await cipherdir_unmount(mountpoint=config.INSTALL_MOUNTPOINT)
+
+    await hooks.emit(GOCRYPTFS_UNMOUNT_COMPLETED)

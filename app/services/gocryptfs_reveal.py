@@ -5,7 +5,9 @@ import asyncio
 import logging
 
 from app.config import get_config
+from app.constants import GOCRYPTFS_REVEAL_COMPLETED
 from app.errors import UnauthorizedError
+from app.hooks import hooks
 from app.locks import lock_manager
 from app.io import read
 from app.runtime.versity import versity_read
@@ -42,8 +44,10 @@ async def gocryptfs_reveal(master_password: str) -> tuple[str, str, str]:
             passphrase.decode("utf-8"),
         )
 
-        return (
-            passphrase.decode("utf-8"),
-            versity_access_key,
-            versity_secret_key,
-        )
+    await hooks.emit(GOCRYPTFS_REVEAL_COMPLETED)
+
+    return (
+        passphrase.decode("utf-8"),
+        versity_access_key,
+        versity_secret_key,
+    )

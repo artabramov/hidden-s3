@@ -44,7 +44,8 @@ async def gocryptfs_rotate_router(
     """
     Rotates the master password that protects the stored gocryptfs
     passphrase. It decrypts the passphrase with the current password
-    and encrypts it again with the new password.
+    and encrypts it again with the new password. On success, it executes
+    the hooks registered for `GOCRYPTFS_ROTATE_COMPLETED`.
     """
     await gocryptfs_rotate(
         current_master_password=data.current_master_password,

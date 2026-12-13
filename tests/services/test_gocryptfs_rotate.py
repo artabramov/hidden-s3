@@ -6,6 +6,7 @@ from contextlib import contextmanager
 from types import SimpleNamespace
 from unittest.mock import AsyncMock, MagicMock, patch
 
+from app.constants import GOCRYPTFS_ROTATE_COMPLETED
 from app.errors import UnauthorizedError
 from app.locks import lock_manager
 from app.services.gocryptfs_rotate import gocryptfs_rotate
@@ -48,6 +49,10 @@ class TestGocryptfsRotate(unittest.IsolatedAsyncioTestCase):
                 "app.services.gocryptfs_rotate.write",
                 new=AsyncMock(),
             ) as write,
+            patch(
+                "app.services.gocryptfs_rotate.hooks",
+                new=MagicMock(emit=AsyncMock()),
+            ) as hooks,
             patch("app.services.gocryptfs_rotate.log") as log,
         ):
             yield SimpleNamespace(
@@ -55,6 +60,7 @@ class TestGocryptfsRotate(unittest.IsolatedAsyncioTestCase):
                 decrypt=decrypt,
                 encrypt=encrypt,
                 write=write,
+                hooks=hooks,
                 log=log,
             )
 
@@ -64,8 +70,12 @@ class TestGocryptfsRotate(unittest.IsolatedAsyncioTestCase):
             self.assertEqual(path, "/secrets/passphrase")
             return b"encrypted"
 
+        async def emitted(name):
+            self.assertFalse(lock_manager._lock.locked())
+
         with self._patched() as mocks:
             mocks.read.side_effect = read_passphrase
+            mocks.hooks.emit.side_effect = emitted
             await gocryptfs_rotate(_CURRENT, _CHANGED)
 
         mocks.decrypt.assert_called_once_with(
@@ -81,6 +91,7 @@ class TestGocryptfsRotate(unittest.IsolatedAsyncioTestCase):
             b"rewrapped",
         )
         mocks.log.warning.assert_not_called()
+        mocks.hooks.emit.assert_awaited_once_with(GOCRYPTFS_ROTATE_COMPLETED)
 
     async def test_rejects_invalid_password(self):
         with self._patched() as mocks:
@@ -91,6 +102,7 @@ class TestGocryptfsRotate(unittest.IsolatedAsyncioTestCase):
         mocks.log.warning.assert_called_once_with("msg=passphrase_invalid")
         mocks.encrypt.assert_not_called()
         mocks.write.assert_not_awaited()
+        mocks.hooks.emit.assert_not_awaited()
 
     async def test_propagates_unexpected_decrypt_error(self):
         with self._patched() as mocks:

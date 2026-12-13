@@ -52,6 +52,8 @@ _ENV = {
     "VERSITY_START_TIMEOUT_SECONDS": "5",
     "VERSITY_STOP_TIMEOUT_SECONDS": "5",
     "VERSITY_POLL_INTERVAL_SECONDS": "0.25",
+    "ENABLED_EXTENSIONS": "",
+    "HOOK_TIMEOUT_SECONDS": "5",
 }
 
 _ROUTES = {
@@ -143,7 +145,18 @@ class TestApplication(unittest.IsolatedAsyncioTestCase):
             request_logging_middleware,
         )
 
-    async def test_lifespan_configures_logging(self):
-        with patch("app.main.init_logging") as init_logging:
+    async def test_lifespan_configures_logging_and_extensions(self):
+        events = []
+
+        with (
+            patch(
+                "app.main.init_logging",
+                side_effect=lambda: events.append("logging"),
+            ),
+            patch("app.main.hooks") as hooks,
+        ):
+            hooks.load_extensions.side_effect = (
+                lambda: events.append("extensions")
+            )
             async with self.main.lifespan(self.main.app):
-                init_logging.assert_called_once_with()
+                self.assertEqual(events, ["logging", "extensions"])

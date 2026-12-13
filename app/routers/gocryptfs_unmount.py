@@ -44,7 +44,8 @@ async def gocryptfs_unmount_router(
     """
     Unmounts encrypted application storage. It verifies the master
     password by decrypting the stored gocryptfs passphrase, then
-    unmounts the cipherdir.
+    unmounts the cipherdir. On success, it executes the hooks registered
+    for `GOCRYPTFS_UNMOUNT_COMPLETED`.
     """
     await gocryptfs_unmount(master_password=data.master_password)
     return Response(status_code=status.HTTP_204_NO_CONTENT)

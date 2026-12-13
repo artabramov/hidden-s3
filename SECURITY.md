@@ -36,6 +36,8 @@ not direct exposure of its management API to the public Internet.
   encrypted copies without knowing the password.
 - **Reset is destructive.** It deletes stored data and secrets. Cleanup
   and recovery after interrupted operations are not transactional.
+- **Extensions are fully trusted.** Enabled extensions run inside the
+  application process without isolation or integrity verification.
 
 These are current implementation limitations, not guarantees that every
 listed failure will occur. Details follow.
@@ -226,6 +228,12 @@ management of `VersityGW` IAM users and bucket policies (see A01/A02/A06).
 
 6. The application does not download or install updates at runtime and
    does not send telemetry. Upgrades remain under operator control.
+
+7. Extensions are Python packages copied into the image together with
+   the application source and imported at startup when listed in
+   `ENABLED_EXTENSIONS` (ADR-09). They are not signed or verified by
+   checksum, and any third-party dependencies they need are outside
+   `requirements.txt`. Their review is the operator's responsibility.
 
 
 ## A04: Cryptographic Failures
@@ -423,6 +431,14 @@ management of `VersityGW` IAM users and bucket policies (see A01/A02/A06).
    filesystem. Object versioning, when required, is provided by
    `VersityGW`.
 
+6. Enabled extensions run in-process with the same privileges as the
+   application and full access to its internal state. There is no
+   sandbox or permission model; a malicious extension can read secrets
+   in memory or bypass security controls (ADR-09). Hooks receive only
+   the event name, request identifier, and Unix time, run after the
+   operation succeeds and the lock is released, and cannot change the
+   operation result (ADR-10).
+
 
 ## A09: Security Logging and Alerting Failures
 
@@ -450,8 +466,11 @@ management of `VersityGW` IAM users and bucket policies (see A01/A02/A06).
 5. There is no audit log, centralized storage, or integration with
    monitoring platforms. Logs are retained by the container runtime.
 
-6. The application does not implement alerting or notification
-   mechanisms. Detection of security incidents relies on external
+6. The application does not implement built-in alerting or notification
+   mechanisms. Extensions can send notifications from hooks after
+   successful `init`, `mount`, `unmount`, `reveal`, `rotate`, and `reset`
+   operations. Failed authentication attempts and watchdog emergency
+   unmounts do not emit hooks, so their detection relies on external
    monitoring of container logs and the `/gocryptfs/health` endpoint.
 
 7. `VersityGW` writes its own output to the container standard error.
@@ -507,3 +526,9 @@ management of `VersityGW` IAM users and bucket policies (see A01/A02/A06).
    Operations on an uninitialized, unmounted, or conflicting storage fail
    with controlled responses (`502` or `503`), preventing undefined
    behavior.
+
+10. Hook failures and timeouts (`HOOK_TIMEOUT_SECONDS`) are logged and
+    suppressed, so the API response reflects only the operation result.
+    A hook that ignores cancellation or blocks the event loop can still
+    delay the response. A missing or failing extension stops the
+    application at startup instead of running without it.

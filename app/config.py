@@ -43,6 +43,8 @@ class Config(BaseSettings):
     VERSITY_START_TIMEOUT_SECONDS: float
     VERSITY_STOP_TIMEOUT_SECONDS: int
     VERSITY_POLL_INTERVAL_SECONDS: float
+    ENABLED_EXTENSIONS: str
+    HOOK_TIMEOUT_SECONDS: float
 
     @cached_property
     def GOCRYPTFS_PASSPHRASE_PATH(self) -> str:

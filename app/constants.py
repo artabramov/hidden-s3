@@ -24,3 +24,12 @@ VERSITY_SECRET_KEY_FILENAME = "versity_secret_key.enc"  # nosec B105
 
 VERSITY_DATA_DIRNAME = "data"
 VERSITY_IAM_DIRNAME = "iam"
+
+EXTENSIONS_PACKAGE = "extensions"
+
+GOCRYPTFS_INIT_COMPLETED = "gocryptfs_init:completed"
+GOCRYPTFS_MOUNT_COMPLETED = "gocryptfs_mount:completed"
+GOCRYPTFS_UNMOUNT_COMPLETED = "gocryptfs_unmount:completed"
+GOCRYPTFS_REVEAL_COMPLETED = "gocryptfs_reveal:completed"
+GOCRYPTFS_ROTATE_COMPLETED = "gocryptfs_rotate:completed"
+GOCRYPTFS_RESET_COMPLETED = "gocryptfs_reset:completed"

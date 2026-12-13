@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.8.0] - 2026-12-13
+- Added the **extensions** mechanism: Python packages in the **extensions** directory, enabled through **ENABLED_EXTENSIONS** and loaded once at startup. A missing or failing extension stops the application from starting.
+- Added **hooks** for successful **init**, **mount**, **unmount**, **reveal**, **rotate**, and **reset** operations of the management API. Hooks run sequentially after the process-wide lock is released, each limited by the new **HOOK_TIMEOUT_SECONDS** setting; failures and timeouts are logged and do not affect the API response.
+- Hooks receive only the event name, request identifier, and Unix time; **master passwords**, **passphrases**, and **S3 credentials** are never passed to them.
+- Added **example_extension** as a template that registers a no-op hook for every event.
+- Documented the extensions trust model and hook semantics as **ADR-09** and **ADR-10**, in **README.md**, **SECURITY.md**, and a new guide in **HOWTO.md**.
+
 ## [0.7.6] - 2026-12-13
 - Reworked and optimized the styles of the **GitHub Pages** website.
 

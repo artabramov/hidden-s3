@@ -34,6 +34,8 @@ def _settings(**overrides):
         "VERSITY_START_TIMEOUT_SECONDS": 5.0,
         "VERSITY_STOP_TIMEOUT_SECONDS": 5,
         "VERSITY_POLL_INTERVAL_SECONDS": 0.25,
+        "ENABLED_EXTENSIONS": "",
+        "HOOK_TIMEOUT_SECONDS": 5.0,
     }
     values.update(overrides)
     return values
@@ -45,6 +47,8 @@ class TestConfig(unittest.TestCase):
 
         self.assertEqual(config.UVICORN_PORT, 8081)
         self.assertEqual(config.VERSITY_START_TIMEOUT_SECONDS, 5.0)
+        self.assertEqual(config.ENABLED_EXTENSIONS, "")
+        self.assertEqual(config.HOOK_TIMEOUT_SECONDS, 5.0)
         self.assertEqual(
             config.GOCRYPTFS_PASSPHRASE_PATH,
             "/secrets/gocryptfs_passphrase.enc",
