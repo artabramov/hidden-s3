@@ -1,5 +1,8 @@
 # Changelog
 
+## [0.7.6] - 2026-12-13
+- Reworked and optimized the styles of the **GitHub Pages** website.
+
 ## [0.7.5] - 2026-12-05
 - Fixed the **version test** to validate the version format instead of a hardcoded value.
 - Corrected the **docstrings** for the reveal, health, reset, and cipherdir unmount operations to match their actual behavior.

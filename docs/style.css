@@ -1,0 +1,70 @@
+html, body {
+  margin: 0;
+  padding: 0;
+  width: 100%;
+  overflow-x: hidden;
+}
+
+.container, .row {
+  width: 100%;
+  max-width: 100%;
+}
+
+img {
+  max-width: 100%;
+}
+
+/* Headings */
+
+.display-1, .display-5, .fs-4.fw-bold {
+  font-family: "Roboto", sans-serif;
+}
+
+.display-1 {
+  user-select: none;
+  font-size: calc(2rem + 5.2vw);
+}
+
+.display-5 {
+  font-weight: 700;
+}
+
+/* Hidden S3 */
+
+.hidden-bold {
+  font-weight: 900;
+  color: #000000;
+}
+
+.hidden-light {
+  font-weight: 200;
+  color: #666666;
+}
+
+.hidden-bold, .hidden-light {
+  transition: color 0.5s ease-in-out;
+}
+
+.hidden-bold:hover, .hidden-light:hover {
+  cursor: crosshair;
+  color: #ffffff;
+  transition-duration: 0s;
+}
+
+/* Screenshots */
+
+.screenshot {
+  width: 100%;
+  border-radius: 0.5rem;
+  box-shadow: 0 0 8px rgba(0, 0, 0, 0.2);
+}
+
+/* Spacing */
+
+.mb-6 {
+  margin-bottom: 4rem;
+}
+
+.mb-12 {
+  margin-bottom: 10rem;
+}
