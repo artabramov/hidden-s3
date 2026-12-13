@@ -33,12 +33,12 @@ img {
 
 .hidden-bold {
   font-weight: 900;
-  color: #000000;
+  color: #000;
 }
 
 .hidden-light {
   font-weight: 200;
-  color: #666666;
+  color: #444;
 }
 
 .hidden-bold, .hidden-light {
@@ -47,7 +47,7 @@ img {
 
 .hidden-bold:hover, .hidden-light:hover {
   cursor: crosshair;
-  color: #ffffff;
+  color: #fff;
   transition-duration: 0s;
 }
 
