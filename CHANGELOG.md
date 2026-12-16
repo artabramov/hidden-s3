@@ -2,6 +2,7 @@
 
 ## [0.8.1] - 2026-12-19
 - Updated the hero buttons on the **GitHub Pages** website: replaced the arrow icons with **GitHub** and **Docker** brand icons.
+- Added **GitHub stars** and **Docker pulls** counters to the **GitHub Pages** website.
 
 ## [0.8.0] - 2026-12-13
 - Added the **extensions** mechanism: Python packages in the **extensions** directory, enabled through **ENABLED_EXTENSIONS** and loaded once at startup. A missing or failing extension stops the application from starting.
