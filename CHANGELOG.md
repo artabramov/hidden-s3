@@ -1,5 +1,8 @@
 # Changelog
 
+## [0.8.1] - 2026-12-19
+- Updated the hero buttons on the **GitHub Pages** website: replaced the arrow icons with **GitHub** and **Docker** brand icons.
+
 ## [0.8.0] - 2026-12-13
 - Added the **extensions** mechanism: Python packages in the **extensions** directory, enabled through **ENABLED_EXTENSIONS** and loaded once at startup. A missing or failing extension stops the application from starting.
 - Added **hooks** for successful **init**, **mount**, **unmount**, **reveal**, **rotate**, and **reset** operations of the management API. Hooks run sequentially after the process-wide lock is released, each limited by the new **HOOK_TIMEOUT_SECONDS** setting; failures and timeouts are logged and do not affect the API response.
