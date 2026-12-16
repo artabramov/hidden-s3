@@ -51,6 +51,18 @@ img {
   transition-duration: 0s;
 }
 
+/* Buttons */
+
+.btn.btn-lg {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.btn.btn-lg iconify-icon {
+  font-size: 1.35em;
+}
+
 /* Screenshots */
 
 .screenshot {
