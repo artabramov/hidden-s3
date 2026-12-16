@@ -1,6 +1,6 @@
 # Changelog
 
-## [0.8.1] - 2026-12-19
+## [0.8.1] - 2026-12-16
 - Updated the hero buttons on the **GitHub Pages** website: replaced the arrow icons with **GitHub** and **Docker** brand icons.
 - Added **GitHub stars** and **Docker pulls** counters to the **GitHub Pages** website.
 
