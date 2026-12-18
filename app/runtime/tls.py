@@ -204,16 +204,13 @@ async def _install(
     _check_validity(certs[0])
     cert_pem, key_pem = _dump_bundle(certs, key)
 
-    sets_dir = os.path.join(tls_dir, TLS_SETS_DIRNAME)
-    current = os.path.join(tls_dir, TLS_CURRENT_DIRNAME)
-
-    if not await isdir(sets_dir):
-        await mkdir(sets_dir)
+    sets_dir = await _get_sets_dir(tls_dir, create=True)
     previous = await _get_current_set_name(tls_dir)
     await _remove_orphans(tls_dir, previous)
 
     name = _new_set_name()
     set_dir = os.path.join(sets_dir, name)
+    current = os.path.join(tls_dir, TLS_CURRENT_DIRNAME)
     cert_path = os.path.join(set_dir, TLS_CERT_FILENAME)
     key_path = os.path.join(set_dir, TLS_KEY_FILENAME)
 
@@ -278,13 +275,36 @@ async def _get_current_set_name(tls_dir: str) -> str | None:
     return name
 
 
+async def _get_sets_dir(tls_dir: str, *, create: bool = False) -> str:
+    """
+    Return the path of the sets directory. Raise TLSError if the path
+    is a symbolic link or exists and is not a directory. If create is
+    true, create the directory when it is missing.
+    """
+    sets_dir = os.path.join(tls_dir, TLS_SETS_DIRNAME)
+
+    if await islink(sets_dir):
+        raise TLSError(
+            f"{sets_dir} must be a directory, not a symbolic link",
+        )
+    if await isdir(sets_dir):
+        return sets_dir
+    if await exists(sets_dir):
+        raise TLSError(f"{sets_dir} must be a directory")
+    if not create:
+        raise TLSError(f"{sets_dir} is missing")
+
+    await mkdir(sets_dir)
+    return sets_dir
+
+
 async def _remove_orphans(tls_dir: str, keep: str | None) -> None:
     """
     Remove leftovers of interrupted installs: every entry of the sets
-    directory except the set that is kept. The sets directory must
-    exist.
+    directory except the set that is kept. Raise TLSError if the sets
+    path is missing or is not a real directory.
     """
-    sets_dir = os.path.join(tls_dir, TLS_SETS_DIRNAME)
+    sets_dir = await _get_sets_dir(tls_dir)
     for name in await listdir(sets_dir):
         if name != keep:
             await _remove_set_entry(os.path.join(sets_dir, name))

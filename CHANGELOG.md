@@ -1,7 +1,8 @@
 # Changelog
 
 ## [0.9.1] - 2026-12-18
-- Fixed directory tree removal following **symbolic links**: a link to a directory, either at the removed path or inside the tree, could cause the contents of a directory outside the tree to be deleted. Links are now removed as links and their targets are left intact.
+- Fixed directory tree removal following **symbolic links**: a link to a directory, either at the removed path or inside the tree, could cause the contents of a directory outside the tree to be deleted. Links are now removed as links and their targets are left intact. This affects the **reset** operation, which clears the cipherdir.
+- Fixed **TLS certificate management** accepting a **sets** path that is a symbolic link to another directory: cleanup of leftover certificate sets could then delete files outside the TLS directory. The **sets** path must now be a real directory.
 
 ## [0.9.0] - 2026-12-18
 - Added the **TLS certificate management** module, the first step of the HTTPS-only transition.

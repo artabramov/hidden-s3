@@ -24,6 +24,7 @@ from app.runtime.tls import (
     _check_usable,
     _generate_bundle,
     _is_self_signed,
+    _get_sets_dir,
     _parse_hostnames,
     _remove_set_entry,
     run_tls_command,
@@ -312,6 +313,55 @@ class TestEnsure(_TLSDirTestCase):
                         await tls_ensure(self.tls_dir, "localhost")
                 finally:
                     os.unlink(self.current)
+
+    async def test_rejects_sets_symbolic_link(self):
+        outside = os.path.join(self.input_dir, "outside")
+        os.makedirs(outside)
+        outside_file = _write(os.path.join(outside, "keep.pem"), b"keep")
+        os.symlink(outside, self.sets_dir)
+
+        with self.assertRaisesRegex(TLSError, "not a symbolic link"):
+            await tls_ensure(self.tls_dir, "localhost")
+
+        self.assertTrue(os.path.islink(self.sets_dir))
+        self.assertEqual(os.listdir(outside), ["keep.pem"])
+        with open(outside_file, "rb") as file:
+            self.assertEqual(file.read(), b"keep")
+
+    async def test_rejects_sets_symbolic_link_during_cleanup(self):
+        outside = os.path.join(self.input_dir, "outside")
+        set_dir = os.path.join(outside, "planted")
+        os.makedirs(set_dir)
+        outside_file = _write(os.path.join(outside, "keep.pem"), b"keep")
+        key = _key()
+        _write(os.path.join(set_dir, "cert.pem"), _cert_pem(_cert(key)))
+        _write(os.path.join(set_dir, "key.pem"), _key_pem(key))
+        os.symlink(outside, self.sets_dir)
+        os.symlink(os.path.join("sets", "planted"), self.current)
+
+        with self.assertRaisesRegex(TLSError, "not a symbolic link"):
+            await tls_ensure(self.tls_dir, "localhost")
+
+        self.assertTrue(os.path.islink(self.sets_dir))
+        self.assertEqual(
+            sorted(os.listdir(outside)),
+            ["keep.pem", "planted"],
+        )
+        with open(outside_file, "rb") as file:
+            self.assertEqual(file.read(), b"keep")
+
+    async def test_rejects_sets_that_is_not_a_directory(self):
+        _write(self.sets_dir, b"not a directory")
+
+        with self.assertRaisesRegex(TLSError, "must be a directory"):
+            await tls_ensure(self.tls_dir, "localhost")
+
+        with open(self.sets_dir, "rb") as file:
+            self.assertEqual(file.read(), b"not a directory")
+
+    async def test_rejects_missing_sets_directory_during_cleanup(self):
+        with self.assertRaisesRegex(TLSError, "is missing"):
+            await _get_sets_dir(self.tls_dir)
 
     async def test_rejects_bundle_without_both_files(self):
         os.symlink("sets/missing", self.current)
