@@ -2,6 +2,7 @@
 # SPDX-License-Identifier: Apache-2.0
 
 import asyncio
+import functools
 import os
 
 import aiofiles
@@ -29,6 +30,24 @@ async def ismount(path: str) -> bool:
     return await aiofiles.ospath.ismount(path)
 
 
+async def islink(path: str) -> bool:
+    """Return whether the path is a symbolic link, even a dangling one."""
+    return await aiofiles.ospath.islink(path)
+
+
+async def exists(path: str) -> bool:
+    """
+    Return whether the path exists. Symbolic links are followed, so a
+    dangling link does not exist.
+    """
+    return await aiofiles.ospath.exists(path)
+
+
+async def readlink(path: str) -> str:
+    """Return the target of a symbolic link without resolving it."""
+    return await aiofiles.os.readlink(path)
+
+
 async def mkdir(path: str) -> None:
     """
     Create a single directory and persist the parent directory entry.
@@ -54,17 +73,21 @@ async def rmtree(path: str) -> None:
         else:
             await delete(child)
 
-    await _rmdir(path)
+    await rmdir(path)
 
 
 async def write(
     destination: str,
     data: bytes | bytearray | memoryview,
+    *,
+    permissions: int | None = None,
 ) -> None:
     """
     Atomically write in-memory bytes to destination. Data is written
     to a temporary file, flushed, fsynced, atomically replaced, and
-    the parent directory is fsynced.
+    the parent directory is fsynced. If permissions are given, the
+    temporary file is opened without following symbolic links and has
+    exactly these permissions before any data is written.
     """
     payload = bytes(data)
     parent_directory = _get_parent_dir(destination)
@@ -73,9 +96,25 @@ async def write(
         parent_directory,
         f".{filename}.tmp",
     )
+    open_options = {}
+    if permissions is not None:
+        open_options["opener"] = functools.partial(
+            _open_restricted,
+            permissions=permissions,
+        )
 
     try:
-        async with aiofiles.open(temporary_path, mode="wb") as file:
+        async with aiofiles.open(
+            temporary_path,
+            mode="wb",
+            **open_options,
+        ) as file:
+            if permissions is not None:
+                await asyncio.to_thread(
+                    os.fchmod,
+                    file.fileno(),
+                    permissions,
+                )
             await file.write(payload)
             await file.flush()
             await asyncio.to_thread(os.fsync, file.fileno())
@@ -88,6 +127,32 @@ async def write(
             await asyncio.to_thread(os.unlink, temporary_path)
         except FileNotFoundError:
             pass
+        raise
+
+
+async def symlink(target: str, destination: str) -> None:
+    """
+    Atomically create or replace a symbolic link at destination that
+    points to target. The link is created under a temporary name,
+    atomically renamed over destination, and the parent directory is
+    fsynced. A stale temporary link is replaced. The target is stored
+    as given and is not resolved.
+    """
+    parent_directory = _get_parent_dir(destination)
+    linkname = os.path.basename(destination)
+    temporary_path = os.path.join(
+        parent_directory,
+        f".{linkname}.tmp",
+    )
+
+    try:
+        await _unlink_if_exists(temporary_path)
+        await asyncio.to_thread(os.symlink, target, temporary_path)
+        await asyncio.to_thread(os.replace, temporary_path, destination)
+        await _fsync_dir(parent_directory)
+
+    except Exception:
+        await _unlink_if_exists(temporary_path)
         raise
 
 
@@ -132,8 +197,27 @@ async def _fsync_dir(path: str) -> None:
         await asyncio.to_thread(os.close, directory_fd)
 
 
-async def _rmdir(path: str) -> None:
+async def rmdir(path: str) -> None:
     """Remove an empty directory and persist the directory entry update."""
     parent = _get_parent_dir(path)
     await aiofiles.os.rmdir(path)
     await _fsync_dir(parent)
+
+
+async def _unlink_if_exists(path: str) -> None:
+    """
+    Remove a file or symbolic link without following it. A missing
+    path is left as is. The parent directory is not fsynced.
+    """
+    try:
+        await asyncio.to_thread(os.unlink, path)
+    except FileNotFoundError:
+        pass
+
+
+def _open_restricted(path: str, flags: int, permissions: int) -> int:
+    """
+    Opener that refuses to follow a symbolic link at the path and
+    creates a new file with the given permissions.
+    """
+    return os.open(path, flags | os.O_NOFOLLOW, permissions)

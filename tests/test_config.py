@@ -16,6 +16,8 @@ def _settings(**overrides):
         "INSTALL_CIPHERDIR": "/cipher",
         "INSTALL_MOUNTPOINT": "/mount",
         "INSTALL_SECRETS": "/secrets",
+        "INSTALL_TLS": "/tls",
+        "TLS_HOSTS": "localhost,127.0.0.1",
         "UVICORN_HOST": "127.0.0.1",
         "UVICORN_PORT": 8081,
         "WATCHDOG_INTERVAL_SECONDS": 60,
@@ -63,6 +65,9 @@ class TestConfig(unittest.TestCase):
         )
         self.assertEqual(config.VERSITY_DATA_PATH, "/mount/data")
         self.assertEqual(config.VERSITY_IAM_PATH, "/mount/iam")
+        self.assertEqual(config.TLS_HOSTS, "localhost,127.0.0.1")
+        self.assertEqual(config.TLS_CERT_PATH, "/tls/current/cert.pem")
+        self.assertEqual(config.TLS_KEY_PATH, "/tls/current/key.pem")
 
     def test_ignores_unknown_settings(self):
         config = Config(**_settings(UNRELATED="ignored"))

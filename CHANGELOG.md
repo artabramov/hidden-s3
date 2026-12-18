@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.9.0] - 2026-12-18
+- Added the **TLS certificate management** module, the first step of the HTTPS-only transition.
+- Added the **ensure** command: generates a self-signed **ECDSA P-256** certificate valid for 730 days only when neither the certificate nor the key exists, rejects a partial or invalid pair, and logs a warning for an expired or soon expiring certificate.
+- Added the **import** command for a provided certificate chain and private key, with checks of the PEM format, the key match, the validity period, and loading by the TLS server; encrypted keys are rejected.
+- Added the **generate** command, which replaces the current pair with a new self-signed one.
+- The certificate and key are replaced as a pair: a new pair is written to a separate directory and activated with an atomic switch of the **current** symlink, so a failed import keeps the previous pair working.
+- Added the **INSTALL_TLS** and **TLS_HOSTS** settings.
+
 ## [0.8.1] - 2026-12-16
 - Updated the hero buttons on the **GitHub Pages** website: replaced the arrow icons with **GitHub** and **Docker** brand icons.
 - Added **GitHub stars** and **Docker pulls** counters to the **GitHub Pages** website.

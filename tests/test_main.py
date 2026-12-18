@@ -34,6 +34,8 @@ _ENV = {
     "INSTALL_CIPHERDIR": "/cipher",
     "INSTALL_MOUNTPOINT": "/mount",
     "INSTALL_SECRETS": "/secrets",
+    "INSTALL_TLS": "/tls",
+    "TLS_HOSTS": "localhost,127.0.0.1",
     "UVICORN_HOST": "127.0.0.1",
     "UVICORN_PORT": "8081",
     "WATCHDOG_INTERVAL_SECONDS": "60",

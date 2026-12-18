@@ -2,21 +2,29 @@
 # SPDX-License-Identifier: Apache-2.0
 
 import os
+import stat
+import tempfile
 import unittest
 from contextlib import contextmanager
-from unittest.mock import AsyncMock, MagicMock, call, patch
+from unittest.mock import ANY, AsyncMock, MagicMock, call, patch
 
 from app.io import (
     _fsync_dir,
     _get_parent_dir,
+    _open_restricted,
     delete,
+    exists,
     isdir,
     isfile,
+    islink,
     ismount,
     listdir,
     mkdir,
     read,
+    readlink,
+    rmdir,
     rmtree,
+    symlink,
     write,
 )
 
@@ -58,6 +66,9 @@ class TestPathQueries(unittest.IsolatedAsyncioTestCase):
             (isfile, "app.io.aiofiles.ospath.isfile", True),
             (isdir, "app.io.aiofiles.ospath.isdir", False),
             (ismount, "app.io.aiofiles.ospath.ismount", True),
+            (islink, "app.io.aiofiles.ospath.islink", True),
+            (exists, "app.io.aiofiles.ospath.exists", False),
+            (readlink, "app.io.aiofiles.os.readlink", "sets/a"),
         )
 
         for function, target, expected in cases:
@@ -209,7 +220,124 @@ class TestRemoveTree(unittest.IsolatedAsyncioTestCase):
         )
 
 
+class TestRemoveDirectory(unittest.IsolatedAsyncioTestCase):
+    async def test_removes_directory_and_syncs_parent(self):
+        removed = AsyncMock()
+
+        with (
+            patch("app.io.aiofiles.os.rmdir", new=removed),
+            _patch_sync_io() as (os_open, fsync, close, _replace, _unlink),
+        ):
+            await rmdir("/data/empty")
+
+        removed.assert_awaited_once_with("/data/empty")
+        os_open.assert_called_once_with("/data", os.O_RDONLY)
+        fsync.assert_called_once_with(11)
+        close.assert_called_once_with(11)
+
+
+class TestSymlink(unittest.IsolatedAsyncioTestCase):
+    async def test_replaces_link_atomically_and_syncs_parent(self):
+        with (
+            patch("app.io.os.symlink") as created,
+            _patch_sync_io() as (os_open, fsync, close, replace, unlink),
+        ):
+            unlink.side_effect = FileNotFoundError
+            await symlink("sets/new", "/tls/current")
+
+        unlink.assert_called_once_with("/tls/.current.tmp")
+        created.assert_called_once_with("sets/new", "/tls/.current.tmp")
+        replace.assert_called_once_with("/tls/.current.tmp", "/tls/current")
+        os_open.assert_called_once_with("/tls", os.O_RDONLY)
+        fsync.assert_called_once_with(11)
+        close.assert_called_once_with(11)
+
+    async def test_removes_temporary_link_when_replace_fails(self):
+        with (
+            patch("app.io.os.symlink"),
+            _patch_sync_io() as (os_open, _fsync, _close, replace, unlink),
+        ):
+            replace.side_effect = OSError("replace")
+            with self.assertRaises(OSError) as caught:
+                await symlink("sets/new", "/tls/current")
+
+        self.assertEqual(str(caught.exception), "replace")
+        self.assertEqual(
+            unlink.call_args_list,
+            [call("/tls/.current.tmp"), call("/tls/.current.tmp")],
+        )
+        os_open.assert_not_called()
+
+    async def test_replaces_existing_links_on_disk(self):
+        with tempfile.TemporaryDirectory() as directory:
+            link = os.path.join(directory, "current")
+            stale = os.path.join(directory, ".current.tmp")
+            os.symlink("old", link)
+            os.symlink("stale", stale)
+
+            await symlink("sets/new", link)
+
+            self.assertEqual(os.readlink(link), "sets/new")
+            self.assertFalse(os.path.lexists(stale))
+
+
+class TestOpenRestricted(unittest.TestCase):
+    def test_creates_file_with_permissions(self):
+        with tempfile.TemporaryDirectory() as directory:
+            path = os.path.join(directory, "file")
+            fd = _open_restricted(path, os.O_WRONLY | os.O_CREAT, 0o600)
+            os.close(fd)
+
+            self.assertEqual(stat.S_IMODE(os.stat(path).st_mode), 0o600)
+
+    def test_refuses_to_follow_symlink(self):
+        with tempfile.TemporaryDirectory() as directory:
+            target = os.path.join(directory, "target")
+            path = os.path.join(directory, "link")
+            open(target, "wb").close()
+            os.symlink(target, path)
+
+            with self.assertRaises(OSError):
+                _open_restricted(path, os.O_WRONLY | os.O_CREAT, 0o600)
+
+
 class TestWrite(unittest.IsolatedAsyncioTestCase):
+    async def test_applies_permissions_before_writing(self):
+        opener, file = _open_file(fileno=7)
+
+        with (
+            patch("app.io.aiofiles.open", new=opener),
+            patch("app.io.os.fchmod") as fchmod,
+            _patch_sync_io(),
+        ):
+            await write("/tls/key.pem", b"key", permissions=0o600)
+
+        opener.assert_called_once_with(
+            "/tls/.key.pem.tmp",
+            mode="wb",
+            opener=ANY,
+        )
+        restricted = opener.call_args.kwargs["opener"]
+        self.assertIs(restricted.func, _open_restricted)
+        self.assertEqual(restricted.keywords, {"permissions": 0o600})
+        fchmod.assert_called_once_with(7, 0o600)
+        file.write.assert_awaited_once_with(b"key")
+
+    async def test_writes_file_with_exact_permissions_on_disk(self):
+        with tempfile.TemporaryDirectory() as directory:
+            path = os.path.join(directory, "key.pem")
+            stale = os.path.join(directory, ".key.pem.tmp")
+            with open(stale, "wb") as file:
+                file.write(b"stale")
+            os.chmod(stale, 0o644)
+
+            await write(path, b"key", permissions=0o600)
+
+            self.assertEqual(stat.S_IMODE(os.stat(path).st_mode), 0o600)
+            with open(path, "rb") as file:
+                self.assertEqual(file.read(), b"key")
+            self.assertFalse(os.path.exists(stale))
+
     async def test_replaces_destination_and_syncs_parent(self):
         opener, file = _open_file(fileno=7)
 

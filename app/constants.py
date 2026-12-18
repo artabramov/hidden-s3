@@ -25,6 +25,13 @@ VERSITY_SECRET_KEY_FILENAME = "versity_secret_key.enc"  # nosec B105
 VERSITY_DATA_DIRNAME = "data"
 VERSITY_IAM_DIRNAME = "iam"
 
+TLS_CURRENT_DIRNAME = "current"
+TLS_SETS_DIRNAME = "sets"
+TLS_CERT_FILENAME = "cert.pem"
+TLS_KEY_FILENAME = "key.pem"
+TLS_VALIDITY_DAYS = 730
+TLS_EXPIRY_WARNING_DAYS = 30
+
 EXTENSIONS_PACKAGE = "extensions"
 
 GOCRYPTFS_INIT_COMPLETED = "gocryptfs_init:completed"

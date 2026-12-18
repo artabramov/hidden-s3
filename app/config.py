@@ -12,6 +12,9 @@ from app.constants import (
     VERSITY_SECRET_KEY_FILENAME,
     VERSITY_DATA_DIRNAME,
     VERSITY_IAM_DIRNAME,
+    TLS_CURRENT_DIRNAME,
+    TLS_CERT_FILENAME,
+    TLS_KEY_FILENAME,
 )
 
 
@@ -25,6 +28,8 @@ class Config(BaseSettings):
     INSTALL_CIPHERDIR: str
     INSTALL_MOUNTPOINT: str
     INSTALL_SECRETS: str
+    INSTALL_TLS: str
+    TLS_HOSTS: str
     UVICORN_HOST: str
     UVICORN_PORT: int
     WATCHDOG_INTERVAL_SECONDS: int
@@ -79,6 +84,22 @@ class Config(BaseSettings):
         return os.path.join(
             self.INSTALL_MOUNTPOINT,
             VERSITY_IAM_DIRNAME,
+        )
+
+    @cached_property
+    def TLS_CERT_PATH(self) -> str:
+        return os.path.join(
+            self.INSTALL_TLS,
+            TLS_CURRENT_DIRNAME,
+            TLS_CERT_FILENAME,
+        )
+
+    @cached_property
+    def TLS_KEY_PATH(self) -> str:
+        return os.path.join(
+            self.INSTALL_TLS,
+            TLS_CURRENT_DIRNAME,
+            TLS_KEY_FILENAME,
         )
 
     model_config = SettingsConfigDict(

@@ -35,6 +35,14 @@ class TestConstants(unittest.TestCase):
         self.assertEqual(constants.VERSITY_IAM_DIRNAME, "iam")
         self.assertEqual(constants.EXTENSIONS_PACKAGE, "extensions")
 
+    def test_exposes_tls_contracts(self):
+        self.assertEqual(constants.TLS_CURRENT_DIRNAME, "current")
+        self.assertEqual(constants.TLS_SETS_DIRNAME, "sets")
+        self.assertEqual(constants.TLS_CERT_FILENAME, "cert.pem")
+        self.assertEqual(constants.TLS_KEY_FILENAME, "key.pem")
+        self.assertEqual(constants.TLS_VALIDITY_DAYS, 730)
+        self.assertEqual(constants.TLS_EXPIRY_WARNING_DAYS, 30)
+
     def test_exposes_hook_events(self):
         self.assertEqual(
             constants.GOCRYPTFS_INIT_COMPLETED,
