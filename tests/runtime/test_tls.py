@@ -648,11 +648,18 @@ class TestImport(_TLSDirTestCase):
         await tls_ensure(self.tls_dir, "localhost")
         previous = self.current_target()
         cert_path, key_path = self.write_input(*_generate_bundle("a.test"))
+        written = []
 
-        with patch("app.io.os.replace", side_effect=OSError("boom")):
+        async def fail_switch(target, destination):
+            set_dir = os.path.join(self.tls_dir, target)
+            written.extend(sorted(os.listdir(set_dir)))
+            raise OSError("boom")
+
+        with patch.object(tls, "symlink", side_effect=fail_switch):
             with self.assertRaisesRegex(OSError, "boom"):
                 await tls_import(self.tls_dir, cert_path, key_path)
 
+        self.assertEqual(written, ["cert.pem", "key.pem"])
         self.assertEqual(self.current_target(), previous)
         self.assertEqual(
             sorted(os.listdir(self.tls_dir)),
