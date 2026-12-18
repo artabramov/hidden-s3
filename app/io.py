@@ -61,14 +61,20 @@ async def rmtree(path: str) -> None:
     """
     Remove a directory with the files it contains and persist the
     directory entry updates. A missing directory is left as is.
+    Symbolic links are never followed: a link at the path or inside
+    the tree is removed as a link, and its target is left as is.
     """
+    if await islink(path):
+        await delete(path)
+        return
+
     if not await isdir(path):
         return
 
     for name in await listdir(path):
         child = os.path.join(path, name)
 
-        if await isdir(child):
+        if not await islink(child) and await isdir(child):
             await rmtree(child)
         else:
             await delete(child)

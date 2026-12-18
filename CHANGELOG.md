@@ -1,5 +1,8 @@
 # Changelog
 
+## [0.9.1] - 2026-12-18
+- Fixed directory tree removal following **symbolic links**: a link to a directory, either at the removed path or inside the tree, could cause the contents of a directory outside the tree to be deleted. Links are now removed as links and their targets are left intact.
+
 ## [0.9.0] - 2026-12-18
 - Added the **TLS certificate management** module, the first step of the HTTPS-only transition.
 - Added the **ensure** command: generates a self-signed **ECDSA P-256** certificate valid for 730 days only when neither the certificate nor the key exists, rejects a partial or invalid pair, and logs a warning for an expired or soon expiring certificate.

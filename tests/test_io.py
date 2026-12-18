@@ -176,6 +176,10 @@ class TestRemoveTree(unittest.IsolatedAsyncioTestCase):
         listed = AsyncMock()
 
         with (
+            patch(
+                "app.io.aiofiles.ospath.islink",
+                new=AsyncMock(return_value=False),
+            ),
             patch("app.io.aiofiles.ospath.isdir", new=is_dir),
             patch("app.io.aiofiles.os.listdir", new=listed),
             patch("app.io.aiofiles.os.rmdir", new=AsyncMock()) as removed,
@@ -186,38 +190,101 @@ class TestRemoveTree(unittest.IsolatedAsyncioTestCase):
         listed.assert_not_awaited()
         removed.assert_not_awaited()
 
+    async def test_removes_symlink_path_without_following_it(self):
+        is_dir = AsyncMock(return_value=True)
+        listed = AsyncMock()
+
+        with (
+            patch(
+                "app.io.aiofiles.ospath.islink",
+                new=AsyncMock(return_value=True),
+            ),
+            patch("app.io.aiofiles.ospath.isdir", new=is_dir),
+            patch("app.io.aiofiles.os.listdir", new=listed),
+            patch("app.io.aiofiles.os.rmdir", new=AsyncMock()) as removed,
+            _patch_sync_io() as (os_open, _fsync, _close, _replace, unlink),
+        ):
+            await rmtree("/data/link")
+
+        unlink.assert_called_once_with("/data/link")
+        os_open.assert_called_once_with("/data", os.O_RDONLY)
+        is_dir.assert_not_awaited()
+        listed.assert_not_awaited()
+        removed.assert_not_awaited()
+
     async def test_removes_nested_files_and_directories(self):
-        directories = {"/data", "/data/nested"}
+        directories = {"/data", "/data/nested", "/data/link"}
+        links = {"/data/link"}
+
+        async def fake_islink(path):
+            return path in links
 
         async def fake_isdir(path):
             return path in directories
 
         async def fake_listdir(path):
             if path == "/data":
-                return ["nested", "file.txt"]
+                return ["nested", "link", "file.txt"]
             return []
 
         removed = AsyncMock()
+        listed = AsyncMock(side_effect=fake_listdir)
 
         with (
+            patch(
+                "app.io.aiofiles.ospath.islink",
+                new=AsyncMock(side_effect=fake_islink),
+            ),
             patch(
                 "app.io.aiofiles.ospath.isdir",
                 new=AsyncMock(side_effect=fake_isdir),
             ),
-            patch(
-                "app.io.aiofiles.os.listdir",
-                new=AsyncMock(side_effect=fake_listdir),
-            ),
+            patch("app.io.aiofiles.os.listdir", new=listed),
             patch("app.io.aiofiles.os.rmdir", new=removed),
             _patch_sync_io() as (_open, _fsync, _close, _replace, unlink),
         ):
             await rmtree("/data")
 
-        unlink.assert_called_once_with("/data/file.txt")
+        self.assertEqual(
+            unlink.call_args_list,
+            [call("/data/link"), call("/data/file.txt")],
+        )
+        self.assertEqual(
+            listed.await_args_list,
+            [call("/data"), call("/data/nested")],
+        )
         self.assertEqual(
             removed.await_args_list,
             [call("/data/nested"), call("/data")],
         )
+
+    async def test_keeps_symlink_targets_on_disk(self):
+        with tempfile.TemporaryDirectory() as directory:
+            outside = os.path.join(directory, "outside")
+            outside_file = os.path.join(outside, "keep.txt")
+            tree = os.path.join(directory, "tree")
+            os.makedirs(outside)
+            os.makedirs(os.path.join(tree, "nested"))
+            with open(outside_file, "wb") as file:
+                file.write(b"keep")
+            os.symlink(outside, os.path.join(tree, "dir-link"))
+            os.symlink(outside, os.path.join(tree, "nested", "dir-link"))
+            os.symlink(outside_file, os.path.join(tree, "file-link"))
+            os.symlink(
+                os.path.join(directory, "missing"),
+                os.path.join(tree, "dangling"),
+            )
+            top_link = os.path.join(directory, "top-link")
+            os.symlink(outside, top_link)
+
+            await rmtree(tree)
+            await rmtree(top_link)
+
+            self.assertFalse(os.path.lexists(tree))
+            self.assertFalse(os.path.lexists(top_link))
+            self.assertEqual(os.listdir(outside), ["keep.txt"])
+            with open(outside_file, "rb") as file:
+                self.assertEqual(file.read(), b"keep")
 
 
 class TestRemoveDirectory(unittest.IsolatedAsyncioTestCase):
