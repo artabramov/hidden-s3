@@ -328,7 +328,9 @@ class TestEnsure(_TLSDirTestCase):
         with open(outside_file, "rb") as file:
             self.assertEqual(file.read(), b"keep")
 
-    async def test_rejects_sets_symbolic_link_during_cleanup(self):
+    async def test_rejects_sets_symbolic_link_when_resolving_current(self):
+        # current points at a usable pair behind sets -> outside; resolve
+        # must reject sets itself before reading that pair.
         outside = os.path.join(self.input_dir, "outside")
         set_dir = os.path.join(outside, "planted")
         os.makedirs(set_dir)
@@ -359,9 +361,17 @@ class TestEnsure(_TLSDirTestCase):
         with open(self.sets_dir, "rb") as file:
             self.assertEqual(file.read(), b"not a directory")
 
-    async def test_rejects_missing_sets_directory_during_cleanup(self):
+    async def test_rejects_missing_sets_directory(self):
         with self.assertRaisesRegex(TLSError, "is missing"):
             await _get_sets_dir(self.tls_dir)
+
+    async def test_rejects_missing_sets_directory_when_resolving_current(
+        self,
+    ):
+        os.symlink("sets/missing", self.current)
+
+        with self.assertRaisesRegex(TLSError, "is missing"):
+            await tls_ensure(self.tls_dir, "localhost")
 
     async def test_rejects_missing_set_directory(self):
         os.makedirs(self.sets_dir)

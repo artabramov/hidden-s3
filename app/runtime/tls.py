@@ -247,7 +247,8 @@ async def _resolve_current(tls_dir: str) -> tuple[str, str]:
     if name is None:
         raise TLSError(f"{current} is not a valid bundle symlink")
 
-    set_dir = os.path.join(tls_dir, TLS_SETS_DIRNAME, name)
+    sets_dir = await _get_sets_dir(tls_dir)
+    set_dir = os.path.join(sets_dir, name)
     await _require_real_directory(set_dir)
 
     cert_path = os.path.join(set_dir, TLS_CERT_FILENAME)
