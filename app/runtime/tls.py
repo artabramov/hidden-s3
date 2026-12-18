@@ -237,24 +237,37 @@ async def _install(
 async def _resolve_current(tls_dir: str) -> tuple[str, str]:
     """
     Return the certificate and key paths of the current bundle. Raise
-    TLSError if the current symlink is invalid or a file is missing.
+    TLSError if the current symlink is invalid, the set directory is
+    not a real directory, or a certificate file is missing or is a
+    symbolic link. Inside the TLS directory only current may be a
+    symbolic link.
     """
     current = os.path.join(tls_dir, TLS_CURRENT_DIRNAME)
-
-    if await _get_current_set_name(tls_dir) is None:
+    name = await _get_current_set_name(tls_dir)
+    if name is None:
         raise TLSError(f"{current} is not a valid bundle symlink")
 
-    cert_path = os.path.join(current, TLS_CERT_FILENAME)
-    key_path = os.path.join(current, TLS_KEY_FILENAME)
-    cert_exists = await isfile(cert_path)
-    key_exists = await isfile(key_path)
+    set_dir = os.path.join(tls_dir, TLS_SETS_DIRNAME, name)
+    await _require_real_directory(set_dir)
 
-    if not cert_exists and not key_exists:
-        raise TLSError(f"certificate and key are missing in {current}")
-    if not cert_exists:
-        raise TLSError(f"certificate is missing: {cert_path}")
-    if not key_exists:
-        raise TLSError(f"private key is missing: {key_path}")
+    cert_path = os.path.join(set_dir, TLS_CERT_FILENAME)
+    key_path = os.path.join(set_dir, TLS_KEY_FILENAME)
+    cert_ok = await _is_regular_file(cert_path)
+    key_ok = await _is_regular_file(key_path)
+
+    if not cert_ok and not key_ok:
+        raise TLSError(
+            f"certificate and key are missing or are symbolic links "
+            f"in {set_dir}",
+        )
+    if not cert_ok:
+        raise TLSError(
+            f"certificate is missing or is a symbolic link: {cert_path}",
+        )
+    if not key_ok:
+        raise TLSError(
+            f"private key is missing or is a symbolic link: {key_path}",
+        )
 
     return cert_path, key_path
 
@@ -283,19 +296,35 @@ async def _get_sets_dir(tls_dir: str, *, create: bool = False) -> str:
     """
     sets_dir = os.path.join(tls_dir, TLS_SETS_DIRNAME)
 
-    if await islink(sets_dir):
-        raise TLSError(
-            f"{sets_dir} must be a directory, not a symbolic link",
-        )
-    if await isdir(sets_dir):
+    if await islink(sets_dir) or await exists(sets_dir):
+        await _require_real_directory(sets_dir)
         return sets_dir
-    if await exists(sets_dir):
-        raise TLSError(f"{sets_dir} must be a directory")
     if not create:
         raise TLSError(f"{sets_dir} is missing")
 
     await mkdir(sets_dir)
     return sets_dir
+
+
+async def _require_real_directory(path: str) -> None:
+    """
+    Raise TLSError unless the path is a real directory. Symbolic links
+    are rejected even when they point to a directory.
+    """
+    if await islink(path):
+        raise TLSError(
+            f"{path} must be a directory, not a symbolic link",
+        )
+    if not await isdir(path):
+        raise TLSError(f"{path} must be a directory")
+
+
+async def _is_regular_file(path: str) -> bool:
+    """
+    Return whether the path is a regular file. Symbolic links are
+    rejected even when they point to a file.
+    """
+    return not await islink(path) and await isfile(path)
 
 
 async def _remove_orphans(tls_dir: str, keep: str | None) -> None:

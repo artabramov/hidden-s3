@@ -363,29 +363,91 @@ class TestEnsure(_TLSDirTestCase):
         with self.assertRaisesRegex(TLSError, "is missing"):
             await _get_sets_dir(self.tls_dir)
 
-    async def test_rejects_bundle_without_both_files(self):
+    async def test_rejects_missing_set_directory(self):
+        os.makedirs(self.sets_dir)
         os.symlink("sets/missing", self.current)
+
+        with self.assertRaisesRegex(TLSError, "must be a directory"):
+            await tls_ensure(self.tls_dir, "localhost")
+
+        self.assertEqual(os.listdir(self.sets_dir), [])
+
+    async def test_rejects_bundle_without_both_files(self):
+        empty = os.path.join(self.sets_dir, "empty")
+        os.makedirs(empty)
+        os.symlink(os.path.join("sets", "empty"), self.current)
 
         with self.assertRaisesRegex(
             TLSError,
-            "certificate and key are missing",
+            "certificate and key are missing or are symbolic links",
         ):
             await tls_ensure(self.tls_dir, "localhost")
 
-        self.assertFalse(os.path.isdir(self.sets_dir))
+    async def test_rejects_set_directory_symbolic_link(self):
+        outside = os.path.join(self.input_dir, "outside")
+        os.makedirs(outside)
+        outside_file = _write(os.path.join(outside, "keep.pem"), b"keep")
+        key = _key()
+        _write(os.path.join(outside, "cert.pem"), _cert_pem(_cert(key)))
+        _write(os.path.join(outside, "key.pem"), _key_pem(key))
+        os.makedirs(self.sets_dir)
+        os.symlink(outside, os.path.join(self.sets_dir, "planted"))
+        os.symlink(os.path.join("sets", "planted"), self.current)
+
+        with self.assertRaisesRegex(TLSError, "not a symbolic link"):
+            await tls_ensure(self.tls_dir, "localhost")
+
+        self.assertEqual(
+            sorted(os.listdir(outside)),
+            ["cert.pem", "keep.pem", "key.pem"],
+        )
+        with open(outside_file, "rb") as file:
+            self.assertEqual(file.read(), b"keep")
+
+    async def test_rejects_certificate_or_key_symbolic_link(self):
+        await tls_ensure(self.tls_dir, "localhost")
+        set_dir = os.path.join(self.tls_dir, self.current_target())
+        outside = os.path.join(self.input_dir, "outside.pem")
+        _write(outside, b"keep")
+
+        for filename, message in (
+            ("cert.pem", "certificate is missing or is a symbolic link"),
+            ("key.pem", "private key is missing or is a symbolic link"),
+        ):
+            with self.subTest(filename=filename):
+                path = os.path.join(set_dir, filename)
+                backup = path + ".bak"
+                os.rename(path, backup)
+                os.symlink(outside, path)
+                try:
+                    with self.assertRaisesRegex(TLSError, message):
+                        await tls_ensure(self.tls_dir, "localhost")
+                finally:
+                    os.unlink(path)
+                    os.rename(backup, path)
+
+        with open(outside, "rb") as file:
+            self.assertEqual(file.read(), b"keep")
 
     async def test_rejects_bundle_without_one_file(self):
         await tls_ensure(self.tls_dir, "localhost")
-        cert_path = os.path.join(self.current, "cert.pem")
-        key_path = os.path.join(self.current, "key.pem")
+        set_dir = os.path.join(self.tls_dir, self.current_target())
+        cert_path = os.path.join(set_dir, "cert.pem")
+        key_path = os.path.join(set_dir, "key.pem")
 
         os.rename(cert_path, cert_path + ".bak")
-        with self.assertRaisesRegex(TLSError, "certificate is missing"):
+        with self.assertRaisesRegex(
+            TLSError,
+            "certificate is missing or is a symbolic link",
+        ):
             await tls_ensure(self.tls_dir, "localhost")
         os.rename(cert_path + ".bak", cert_path)
 
         os.unlink(key_path)
-        with self.assertRaisesRegex(TLSError, "private key is missing"):
+        with self.assertRaisesRegex(
+            TLSError,
+            "private key is missing or is a symbolic link",
+        ):
             await tls_ensure(self.tls_dir, "localhost")
 
     async def test_rejects_invalid_bundle(self):
@@ -486,6 +548,25 @@ class TestImport(_TLSDirTestCase):
         await tls_import(self.tls_dir, cert_path, key_path)
 
         self.assertEqual(self.current_cert(), [leaf, ca])
+
+    async def test_imports_from_symbolic_link_sources(self):
+        cert_path, key_path = self.write_input(*_generate_bundle("a.test"))
+        linked_cert = os.path.join(self.input_dir, "live.pem")
+        linked_key = os.path.join(self.input_dir, "live.key")
+        os.symlink(cert_path, linked_cert)
+        os.symlink(key_path, linked_key)
+
+        await tls_import(self.tls_dir, linked_cert, linked_key)
+
+        set_dir = os.path.join(self.tls_dir, self.current_target())
+        stored_cert = os.path.join(set_dir, "cert.pem")
+        stored_key = os.path.join(set_dir, "key.pem")
+        self.assertFalse(os.path.islink(stored_cert))
+        self.assertFalse(os.path.islink(stored_key))
+        self.assertEqual(
+            (await tls_info(self.tls_dir))["dns_names"],
+            ["a.test"],
+        )
 
     async def test_keeps_previous_bundle_when_validation_fails(self):
         key = _key()
