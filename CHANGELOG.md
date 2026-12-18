@@ -3,6 +3,7 @@
 ## [0.9.1] - 2026-12-18
 - Fixed directory tree removal following **symbolic links**: a link to a directory, either at the removed path or inside the tree, could cause the contents of a directory outside the tree to be deleted. Links are now removed as links and their targets are left intact. This affects the **reset** operation, which clears the cipherdir.
 - Fixed **TLS certificate management** accepting symbolic links inside the TLS directory: only **current** may be a link. **sets**, each set directory, **cert.pem**, and **key.pem** must be a real directory or a regular file, so cleanup and reads cannot follow links to paths outside the TLS directory. Source files passed to **import** may still be symbolic links.
+- Hardened atomic **file writes**: temporary files now use a unique name and are always created with **O_CREAT|O_EXCL|O_NOFOLLOW**, so an existing symbolic or hard link cannot be opened or truncated. On failure only the temporary file created by that write is removed.
 
 ## [0.9.0] - 2026-12-18
 - Added the **TLS certificate management** module, the first step of the HTTPS-only transition.

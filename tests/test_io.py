@@ -11,7 +11,7 @@ from unittest.mock import ANY, AsyncMock, MagicMock, call, patch
 from app.io import (
     _fsync_dir,
     _get_parent_dir,
-    _open_restricted,
+    _open_exclusive,
     delete,
     exists,
     isdir,
@@ -348,11 +348,11 @@ class TestSymlink(unittest.IsolatedAsyncioTestCase):
             self.assertFalse(os.path.lexists(stale))
 
 
-class TestOpenRestricted(unittest.TestCase):
+class TestOpenExclusive(unittest.TestCase):
     def test_creates_file_with_permissions(self):
         with tempfile.TemporaryDirectory() as directory:
             path = os.path.join(directory, "file")
-            fd = _open_restricted(path, os.O_WRONLY | os.O_CREAT, 0o600)
+            fd = _open_exclusive(path, os.O_WRONLY, 0o600)
             os.close(fd)
 
             self.assertEqual(stat.S_IMODE(os.stat(path).st_mode), 0o600)
@@ -365,14 +365,35 @@ class TestOpenRestricted(unittest.TestCase):
             os.symlink(target, path)
 
             with self.assertRaises(OSError):
-                _open_restricted(path, os.O_WRONLY | os.O_CREAT, 0o600)
+                _open_exclusive(path, os.O_WRONLY, 0o600)
+
+    def test_refuses_existing_hard_link_name(self):
+        with tempfile.TemporaryDirectory() as directory:
+            target = os.path.join(directory, "target")
+            path = os.path.join(directory, "link")
+            with open(target, "wb") as file:
+                file.write(b"keep")
+            os.link(target, path)
+
+            with self.assertRaises(FileExistsError):
+                _open_exclusive(path, os.O_WRONLY, 0o600)
+
+            with open(target, "rb") as file:
+                self.assertEqual(file.read(), b"keep")
 
 
 class TestWrite(unittest.IsolatedAsyncioTestCase):
+    def _temporary_path(self, destination, token="aabbccdd"):
+        parent = os.path.dirname(destination) or "."
+        filename = os.path.basename(destination)
+        return os.path.join(parent, f".{filename}.tmp.{token}")
+
     async def test_applies_permissions_before_writing(self):
         opener, file = _open_file(fileno=7)
+        temporary = self._temporary_path("/tls/key.pem")
 
         with (
+            patch("app.io.secrets.token_hex", return_value="aabbccdd"),
             patch("app.io.aiofiles.open", new=opener),
             patch("app.io.os.fchmod") as fchmod,
             _patch_sync_io(),
@@ -380,59 +401,103 @@ class TestWrite(unittest.IsolatedAsyncioTestCase):
             await write("/tls/key.pem", b"key", permissions=0o600)
 
         opener.assert_called_once_with(
-            "/tls/.key.pem.tmp",
+            temporary,
             mode="wb",
             opener=ANY,
         )
-        restricted = opener.call_args.kwargs["opener"]
-        self.assertIs(restricted.func, _open_restricted)
-        self.assertEqual(restricted.keywords, {"permissions": 0o600})
+        exclusive = opener.call_args.kwargs["opener"]
+        self.assertIs(exclusive.func, _open_exclusive)
+        self.assertEqual(exclusive.keywords, {"permissions": 0o600})
         fchmod.assert_called_once_with(7, 0o600)
         file.write.assert_awaited_once_with(b"key")
+
+    async def test_writes_with_exclusive_opener_by_default(self):
+        opener, file = _open_file(fileno=7)
+        temporary = self._temporary_path("/secrets/pass")
+
+        with (
+            patch("app.io.secrets.token_hex", return_value="aabbccdd"),
+            patch("app.io.aiofiles.open", new=opener),
+            patch("app.io.os.fchmod") as fchmod,
+            _patch_sync_io() as (os_open, fsync, close, replace, unlink),
+        ):
+            await write("/secrets/pass", memoryview(b"secret"))
+
+        opener.assert_called_once_with(
+            temporary,
+            mode="wb",
+            opener=ANY,
+        )
+        exclusive = opener.call_args.kwargs["opener"]
+        self.assertIs(exclusive.func, _open_exclusive)
+        self.assertEqual(exclusive.keywords, {"permissions": 0o666})
+        fchmod.assert_not_called()
+        file.write.assert_awaited_once_with(b"secret")
+        file.flush.assert_awaited_once_with()
+        replace.assert_called_once_with(temporary, "/secrets/pass")
+        fsync.assert_has_calls([call(7), call(11)])
+        os_open.assert_called_once_with("/secrets", os.O_RDONLY)
+        close.assert_called_once_with(11)
+        unlink.assert_not_called()
 
     async def test_writes_file_with_exact_permissions_on_disk(self):
         with tempfile.TemporaryDirectory() as directory:
             path = os.path.join(directory, "key.pem")
-            stale = os.path.join(directory, ".key.pem.tmp")
-            with open(stale, "wb") as file:
-                file.write(b"stale")
-            os.chmod(stale, 0o644)
 
             await write(path, b"key", permissions=0o600)
 
             self.assertEqual(stat.S_IMODE(os.stat(path).st_mode), 0o600)
             with open(path, "rb") as file:
                 self.assertEqual(file.read(), b"key")
-            self.assertFalse(os.path.exists(stale))
+            self.assertEqual(
+                [name for name in os.listdir(directory) if ".tmp." in name],
+                [],
+            )
 
-    async def test_replaces_destination_and_syncs_parent(self):
-        opener, file = _open_file(fileno=7)
+    async def test_rejects_symbolic_link_at_temporary_path(self):
+        with tempfile.TemporaryDirectory() as directory:
+            path = os.path.join(directory, "pass")
+            target = os.path.join(directory, "target")
+            temporary = self._temporary_path(path)
+            with open(target, "wb") as file:
+                file.write(b"keep")
+            os.symlink(target, temporary)
 
-        with (
-            patch("app.io.aiofiles.open", new=opener),
-            _patch_sync_io() as (os_open, fsync, close, replace, unlink),
-        ):
-            await write("/secrets/pass", memoryview(b"secret"))
+            with (
+                patch("app.io.secrets.token_hex", return_value="aabbccdd"),
+                self.assertRaises(OSError),
+            ):
+                await write(path, b"secret")
 
-        opener.assert_called_once_with(
-            "/secrets/.pass.tmp",
-            mode="wb",
-        )
-        file.write.assert_awaited_once_with(b"secret")
-        file.flush.assert_awaited_once_with()
-        replace.assert_called_once_with(
-            "/secrets/.pass.tmp",
-            "/secrets/pass",
-        )
-        fsync.assert_has_calls([call(7), call(11)])
-        os_open.assert_called_once_with("/secrets", os.O_RDONLY)
-        close.assert_called_once_with(11)
-        unlink.assert_not_called()
+            with open(target, "rb") as file:
+                self.assertEqual(file.read(), b"keep")
+            self.assertTrue(os.path.islink(temporary))
 
-    async def test_removes_temporary_file_when_replace_fails(self):
+    async def test_rejects_hard_link_at_temporary_path(self):
+        with tempfile.TemporaryDirectory() as directory:
+            path = os.path.join(directory, "pass")
+            target = os.path.join(directory, "target")
+            temporary = self._temporary_path(path)
+            with open(target, "wb") as file:
+                file.write(b"keep")
+            os.link(target, temporary)
+
+            with (
+                patch("app.io.secrets.token_hex", return_value="aabbccdd"),
+                self.assertRaises(FileExistsError),
+            ):
+                await write(path, b"secret")
+
+            with open(target, "rb") as file:
+                self.assertEqual(file.read(), b"keep")
+            self.assertTrue(os.path.isfile(temporary))
+
+    async def test_removes_created_temporary_file_when_replace_fails(self):
         opener, _file = _open_file()
+        temporary = self._temporary_path("/secrets/pass")
 
         with (
+            patch("app.io.secrets.token_hex", return_value="aabbccdd"),
             patch("app.io.aiofiles.open", new=opener),
             _patch_sync_io() as (os_open, _fsync, _close, replace, unlink),
         ):
@@ -441,13 +506,30 @@ class TestWrite(unittest.IsolatedAsyncioTestCase):
                 await write("/secrets/pass", b"secret")
 
         self.assertEqual(str(caught.exception), "replace")
-        unlink.assert_called_once_with("/secrets/.pass.tmp")
+        unlink.assert_called_once_with(temporary)
+        os_open.assert_not_called()
+
+    async def test_does_not_unlink_when_temporary_file_was_not_created(self):
+        with (
+            patch("app.io.secrets.token_hex", return_value="aabbccdd"),
+            patch(
+                "app.io.aiofiles.open",
+                side_effect=FileExistsError("exists"),
+            ),
+            _patch_sync_io() as (os_open, _fsync, _close, replace, unlink),
+        ):
+            with self.assertRaises(FileExistsError):
+                await write("/secrets/pass", b"secret")
+
+        unlink.assert_not_called()
+        replace.assert_not_called()
         os_open.assert_not_called()
 
     async def test_raises_original_error_when_temporary_file_is_gone(self):
         opener, _file = _open_file()
 
         with (
+            patch("app.io.secrets.token_hex", return_value="aabbccdd"),
             patch("app.io.aiofiles.open", new=opener),
             _patch_sync_io() as (_open, _fsync, _close, replace, unlink),
         ):
@@ -461,8 +543,10 @@ class TestWrite(unittest.IsolatedAsyncioTestCase):
     async def test_removes_temporary_file_when_write_fails(self):
         opener, file = _open_file()
         file.write.side_effect = OSError("write")
+        temporary = self._temporary_path("/secrets/pass")
 
         with (
+            patch("app.io.secrets.token_hex", return_value="aabbccdd"),
             patch("app.io.aiofiles.open", new=opener),
             _patch_sync_io() as (os_open, _fsync, _close, replace, unlink),
         ):
@@ -471,5 +555,5 @@ class TestWrite(unittest.IsolatedAsyncioTestCase):
 
         self.assertEqual(str(caught.exception), "write")
         replace.assert_not_called()
-        unlink.assert_called_once_with("/secrets/.pass.tmp")
+        unlink.assert_called_once_with(temporary)
         os_open.assert_not_called()

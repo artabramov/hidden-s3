@@ -4,6 +4,7 @@
 import asyncio
 import functools
 import os
+import secrets
 
 import aiofiles
 import aiofiles.os
@@ -90,31 +91,34 @@ async def write(
 ) -> None:
     """
     Atomically write in-memory bytes to destination. Data is written
-    to a temporary file, flushed, fsynced, atomically replaced, and
-    the parent directory is fsynced. If permissions are given, the
-    temporary file is opened without following symbolic links and has
-    exactly these permissions before any data is written.
+    to a unique temporary file created with O_CREAT|O_EXCL|O_NOFOLLOW,
+    flushed, fsynced, atomically replaced, and the parent directory is
+    fsynced. An existing symbolic or hard link at the temporary path
+    cannot be opened or truncated. On failure only the temporary file
+    created by this call is removed. If permissions are given, the
+    temporary file has exactly these permissions before any data is
+    written; otherwise the process umask applies to mode 0o666.
     """
     payload = bytes(data)
     parent_directory = _get_parent_dir(destination)
     filename = os.path.basename(destination)
     temporary_path = os.path.join(
         parent_directory,
-        f".{filename}.tmp",
+        f".{filename}.tmp.{secrets.token_hex(8)}",
     )
-    open_options = {}
-    if permissions is not None:
-        open_options["opener"] = functools.partial(
-            _open_restricted,
-            permissions=permissions,
-        )
+    mode = 0o666 if permissions is None else permissions
+    created = False
 
     try:
         async with aiofiles.open(
             temporary_path,
             mode="wb",
-            **open_options,
+            opener=functools.partial(
+                _open_exclusive,
+                permissions=mode,
+            ),
         ) as file:
+            created = True
             if permissions is not None:
                 await asyncio.to_thread(
                     os.fchmod,
@@ -129,10 +133,11 @@ async def write(
         await _fsync_dir(parent_directory)
 
     except Exception:
-        try:
-            await asyncio.to_thread(os.unlink, temporary_path)
-        except FileNotFoundError:
-            pass
+        if created:
+            try:
+                await asyncio.to_thread(os.unlink, temporary_path)
+            except FileNotFoundError:
+                pass
         raise
 
 
@@ -221,9 +226,14 @@ async def _unlink_if_exists(path: str) -> None:
         pass
 
 
-def _open_restricted(path: str, flags: int, permissions: int) -> int:
+def _open_exclusive(path: str, flags: int, permissions: int) -> int:
     """
-    Opener that refuses to follow a symbolic link at the path and
-    creates a new file with the given permissions.
+    Create a new file that must not already exist. O_EXCL rejects an
+    existing name, including a hard link. O_NOFOLLOW rejects a
+    symbolic link at the final path component.
     """
-    return os.open(path, flags | os.O_NOFOLLOW, permissions)
+    return os.open(
+        path,
+        flags | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW,
+        permissions,
+    )
