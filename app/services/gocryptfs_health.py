@@ -1,6 +1,7 @@
 # app/services/gocryptfs_health.py
 # SPDX-License-Identifier: Apache-2.0
 
+import logging
 import time
 from datetime import datetime
 from pathlib import Path
@@ -9,7 +10,10 @@ from app.config import get_config
 from app.constants import WATCHDOG_HEARTBEAT_PATH
 from app.io import ismount
 from app.runtime.cipherdir import is_cipherdir_created
+from app.runtime.tls import TLSError, tls_info
 from app.runtime.versity import is_versity_created, is_versity_running
+
+log = logging.getLogger(__name__)
 
 
 async def gocryptfs_health() -> dict:
@@ -17,9 +21,9 @@ async def gocryptfs_health() -> dict:
     Return the current gocryptfs runtime status.
 
     Suitable for client-side polling of cipherdir initialization,
-    mount state, VersityGW credentials and process state, and watchdog
-    liveness. The watchdog is considered alive if its heartbeat is
-    recent.
+    mount state, VersityGW credentials and process state, watchdog
+    liveness, and TLS certificate validity. The watchdog is considered
+    alive if its heartbeat is recent.
     """
     config = get_config()
 
@@ -38,6 +42,17 @@ async def gocryptfs_health() -> dict:
         age = time.time() - watchdog_path.stat().st_mtime
         watchdog_alive = age <= config.WATCHDOG_LIVENESS_SECONDS
 
+    is_tls_self_signed = None
+    tls_days_remaining = None
+    tls_fingerprint = None
+    try:
+        info = await tls_info(config.INSTALL_TLS)
+        is_tls_self_signed = info["is_self_signed"]
+        tls_days_remaining = info["days_remaining"]
+        tls_fingerprint = info["sha256_fingerprint"]
+    except (TLSError, OSError) as error:
+        log.warning("msg=tls_info_failed error=%s", error)
+
     now_local = _local_aware_now()
 
     return {
@@ -46,6 +61,9 @@ async def gocryptfs_health() -> dict:
         "is_versity_created": versity_created,
         "is_versity_running": versity_running,
         "is_watchdog_alive": watchdog_alive,
+        "is_tls_self_signed": is_tls_self_signed,
+        "tls_days_remaining": tls_days_remaining,
+        "tls_fingerprint": tls_fingerprint,
         "unix_timestamp": int(now_local.timestamp()),
         "timezone_name": _timezone_name(now_local),
     }

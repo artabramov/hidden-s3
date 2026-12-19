@@ -31,6 +31,25 @@ class GocryptfsHealthResponse(BaseModel):
             "WATCHDOG_LIVENESS_SECONDS."
         ),
     )
+    is_tls_self_signed: bool | None = Field(
+        description=(
+            "Whether the TLS server certificate is self-signed, or null "
+            "if the certificate cannot be read."
+        ),
+    )
+    tls_days_remaining: int | None = Field(
+        description=(
+            "Whole days until the TLS server certificate expires. "
+            "Negative if expired. Null if the certificate cannot be read."
+        ),
+    )
+    tls_fingerprint: str | None = Field(
+        description=(
+            "SHA-256 fingerprint of the TLS server certificate as "
+            "colon-separated hex bytes, or null if the certificate "
+            "cannot be read."
+        ),
+    )
     unix_timestamp: int = Field(
         description=(
             "Current instant as Unix time (seconds since 1970-01-01 UTC)."

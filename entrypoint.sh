@@ -12,9 +12,19 @@ set -a
 . /etc/hidden/.env
 set +a
 
+cd "$INSTALL_SOURCE_CODE"
+
+if [ "${1:-}" = "tls" ]; then
+  shift
+  exec python3 -m app.runtime.tls "$@"
+fi
+
 mkdir -p \
   "$INSTALL_CIPHERDIR" \
-  "$INSTALL_MOUNTPOINT"
+  "$INSTALL_MOUNTPOINT" \
+  "$INSTALL_TLS"
+
+python3 -m app.runtime.tls ensure
 
 (
   while true; do
@@ -27,4 +37,6 @@ mkdir -p \
 exec uvicorn app.main:app \
   --host "$UVICORN_HOST" \
   --port "$UVICORN_PORT" \
-  --workers 1
+  --workers 1 \
+  --ssl-certfile "$INSTALL_TLS/current/cert.pem" \
+  --ssl-keyfile "$INSTALL_TLS/current/key.pem"

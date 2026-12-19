@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.9.2] - 2026-12-19
+- The **Management API**, the **S3 API**, and the **WebGUI** are now served over **HTTPS only**, all with the same certificate; plain HTTP is no longer accepted.
+- The certificate and key are stored in the new **hidden-tls** Docker volume, mounted at **INSTALL_TLS**.
+- On container start the certificate is checked with **ensure** before the watchdog and the Management API start: a self-signed certificate is generated on first start, and an invalid or partial pair stops the container.
+- Added **TLS_CERT** and **TLS_KEY** parameters to **make install** for importing a provided certificate chain and private key; symbolic links such as Let's Encrypt **live** paths are resolved on the host. A rejected pair leaves the running container untouched.
+- Added **make tls** for replacing the certificate while the container is stopped: it imports the pair given by **TLS_CERT** and **TLS_KEY**, or generates a new self-signed one. Added **make start**.
+- The defaults for **CORS_ALLOW_ORIGINS**, **VERSITY_WEBGUI_GATEWAY**, and **VERSITY_WEBGUI_CORS_ALLOW_ORIGIN** now use **https** URLs.
+- The **health** endpoint now reports whether the TLS certificate is self-signed, how many days remain until it expires, and its fingerprint.
+
 ## [0.9.1] - 2026-12-18
 - Fixed directory tree removal following **symbolic links**: a link to a directory, either at the removed path or inside the tree, could cause the contents of a directory outside the tree to be deleted. Links are now removed as links and their targets are left intact. This affects the **reset** operation, which clears the cipherdir.
 - Fixed **TLS certificate management** accepting symbolic links inside the TLS directory: only **current** may be a link. **sets**, each set directory, **cert.pem**, and **key.pem** must be a real directory or a regular file, so cleanup and reads cannot follow links to paths outside the TLS directory. Source files passed to **import** may still be symbolic links.

@@ -28,8 +28,10 @@ def _config():
     config.VERSITY_PORT = 9000
     config.VERSITY_WEBGUI_HOST = "127.0.0.1"
     config.VERSITY_WEBGUI_PORT = 8080
-    config.VERSITY_WEBGUI_GATEWAY = "http://127.0.0.1:9000"
-    config.VERSITY_WEBGUI_CORS_ALLOW_ORIGIN = "http://localhost:8080"
+    config.VERSITY_WEBGUI_GATEWAY = "https://127.0.0.1:9000"
+    config.VERSITY_WEBGUI_CORS_ALLOW_ORIGIN = "https://localhost:8080"
+    config.TLS_CERT_PATH = "/tls/current/cert.pem"
+    config.TLS_KEY_PATH = "/tls/current/key.pem"
     return config
 
 
@@ -120,8 +122,10 @@ class TestGocryptfsMount(unittest.IsolatedAsyncioTestCase):
             9000,
             "127.0.0.1",
             8080,
-            "http://127.0.0.1:9000",
-            "http://localhost:8080",
+            "https://127.0.0.1:9000",
+            "https://localhost:8080",
+            "/tls/current/cert.pem",
+            "/tls/current/key.pem",
             "/mount/data",
             "/mount/iam",
             "access-key",

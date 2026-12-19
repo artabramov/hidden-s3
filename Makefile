@@ -1,11 +1,48 @@
-.PHONY: install stop uninstall audit
+.PHONY: install start stop tls uninstall audit
 
 -include .env
 
 FORCE ?= 0
+TLS_CERT ?=
+TLS_KEY ?=
 
 VOLUME_SECRETS_ROOT := $(patsubst %/,%,$(dir $(VOLUME_SECRETS)))
 INSTALL_SECRETS_ROOT := $(patsubst %/,%,$(dir $(INSTALL_SECRETS)))
+
+TLS_IMPORT_DIR := /run/tls-import
+
+# Literal comma for use inside function arguments.
+, := ,
+
+# Checks that TLS_CERT and TLS_KEY are either both set or both empty,
+# and that both point to existing files.
+define tls_check_args
+	@if [ -n "$(TLS_CERT)$(TLS_KEY)" ]; then \
+		if [ -z "$(TLS_CERT)" ] || [ -z "$(TLS_KEY)" ]; then \
+			echo "error: TLS_CERT and TLS_KEY must be set together." >&2; \
+			exit 1; \
+		fi; \
+		for file in "$(TLS_CERT)" "$(TLS_KEY)"; do \
+			if [ ! -f "$$file" ]; then \
+				echo "error: $$file is not a file." >&2; \
+				exit 1; \
+			fi; \
+		done; \
+	fi
+endef
+
+# Runs a TLS command of the application in a one-off container that
+# has only the hidden-tls volume and, for import, the provided files
+# mounted read-only. Symbolic links in the provided paths are resolved
+# on the host.
+define tls_run
+	docker run --rm \
+	-v hidden-tls:$(INSTALL_TLS) \
+	$(if $(TLS_CERT),--mount type=bind$(,)source="$$(realpath "$(TLS_CERT)")"$(,)target=$(TLS_IMPORT_DIR)/cert.pem$(,)readonly) \
+	$(if $(TLS_KEY),--mount type=bind$(,)source="$$(realpath "$(TLS_KEY)")"$(,)target=$(TLS_IMPORT_DIR)/key.pem$(,)readonly) \
+	hidden-s3 tls \
+	$(if $(TLS_CERT),import $(TLS_IMPORT_DIR)/cert.pem $(TLS_IMPORT_DIR)/key.pem,$(1))
+endef
 
 # NOTE (ADR-02): Application runs inside a Docker container.
 # 1. Packages all dependencies and runtime environment, ensuring
@@ -27,6 +64,8 @@ INSTALL_SECRETS_ROOT := $(patsubst %/,%,$(dir $(INSTALL_SECRETS)))
 #    inside the container.
 
 install:
+	$(tls_check_args)
+
 	@if [ "$(FORCE)" = "1" ]; then \
 		sudo mkdir -p "$(VOLUME_SECRETS)"; \
 	elif ! mountpoint -q "$(VOLUME_SECRETS)" 2>/dev/null; then \
@@ -41,6 +80,8 @@ install:
 
 	docker build -t hidden-s3 .
 
+	$(if $(TLS_CERT),$(call tls_run))
+
 	@docker rm -f hidden-s3 >/dev/null 2>&1 || true
 
 	docker run -dit \
@@ -53,12 +94,32 @@ install:
 	-p $(VERSITY_PORT):$(VERSITY_PORT) \
 	-p $(VERSITY_WEBGUI_PORT):$(VERSITY_WEBGUI_PORT) \
 	-v hidden-cipherdir:$(INSTALL_CIPHERDIR) \
+	-v hidden-tls:$(INSTALL_TLS) \
 	--mount type=bind,source=$(VOLUME_SECRETS_ROOT),target=$(INSTALL_SECRETS_ROOT),bind-propagation=rslave \
 	--name hidden-s3 \
 	hidden-s3
 
+start:
+	docker start hidden-s3
+
 stop:
 	docker stop hidden-s3
+
+tls:
+	$(tls_check_args)
+
+	@if [ -n "$$(docker ps -q --filter name=^hidden-s3$$ --filter status=running)" ]; then \
+		echo "error: hidden-s3 is running. Stop it first: make stop" >&2; \
+		exit 1; \
+	fi
+	@if ! docker image inspect hidden-s3 >/dev/null 2>&1; then \
+		echo "error: image hidden-s3 is missing. Run make install first." >&2; \
+		exit 1; \
+	fi
+
+	$(call tls_run,generate)
+
+	@echo "TLS certificate updated. Start the container: make start"
 
 uninstall:
 	docker rm -f hidden-s3

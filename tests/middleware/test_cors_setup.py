@@ -14,7 +14,7 @@ class TestCorsSetupMiddleware(unittest.TestCase):
         app = MagicMock()
         config = MagicMock()
         config.CORS_ALLOW_ORIGINS = (
-            "http://localhost:3000, http://localhost:5173, ,"
+            "https://localhost:3000, https://localhost:5173, ,"
         )
         config.CORS_MAX_AGE_SECONDS = 86400
 
@@ -27,8 +27,8 @@ class TestCorsSetupMiddleware(unittest.TestCase):
         app.add_middleware.assert_called_once_with(
             CORSMiddleware,
             allow_origins=[
-                "http://localhost:3000",
-                "http://localhost:5173",
+                "https://localhost:3000",
+                "https://localhost:5173",
             ],
             allow_credentials=True,
             allow_methods=["*"],

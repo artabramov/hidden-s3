@@ -121,6 +121,8 @@ async def versity_start(
     webgui_port: int,
     webgui_gateway: str,
     webgui_cors_allow_origin: str,
+    cert_path: str,
+    key_path: str,
     data_path: str,
     iam_path: str,
     access_key: str,
@@ -128,8 +130,10 @@ async def versity_start(
 ) -> None:
     """
     Start VersityGW with the provided root credentials, POSIX storage,
-    and IAM directories. Poll until the process is observed running or
-    the configured startup timeout expires.
+    and IAM directories. The S3 API and the WebGUI are served over
+    HTTPS with the provided certificate and private key. Poll until
+    the process is observed running or the configured startup timeout
+    expires.
     """
     config = get_config()
 
@@ -148,6 +152,10 @@ async def versity_start(
             webgui_gateway,
             "--cors-allow-origin",
             webgui_cors_allow_origin,
+            "--cert",
+            cert_path,
+            "--key",
+            key_path,
             "--iam-dir",
             iam_path,
             "posix",

@@ -75,6 +75,8 @@ async def gocryptfs_mount(master_password: str) -> None:
                 config.VERSITY_WEBGUI_PORT,
                 config.VERSITY_WEBGUI_GATEWAY,
                 config.VERSITY_WEBGUI_CORS_ALLOW_ORIGIN,
+                config.TLS_CERT_PATH,
+                config.TLS_KEY_PATH,
                 config.VERSITY_DATA_PATH,
                 config.VERSITY_IAM_PATH,
                 access_key,

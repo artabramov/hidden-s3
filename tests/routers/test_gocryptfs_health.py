@@ -25,6 +25,9 @@ class TestGocryptfsHealthRouter(unittest.IsolatedAsyncioTestCase):
             "is_versity_created": True,
             "is_versity_running": False,
             "is_watchdog_alive": True,
+            "is_tls_self_signed": False,
+            "tls_days_remaining": -1,
+            "tls_fingerprint": "AA:BB",
             "unix_timestamp": 100,
             "timezone_name": "UTC",
         }
@@ -37,3 +40,26 @@ class TestGocryptfsHealthRouter(unittest.IsolatedAsyncioTestCase):
 
         service.assert_awaited_once_with()
         self.assertEqual(result, GocryptfsHealthResponse(**health))
+        self.assertEqual(result.model_dump(), health)
+
+    async def test_returns_health_snapshot_without_tls(self):
+        health = {
+            "is_cipherdir_created": False,
+            "is_cipherdir_mounted": False,
+            "is_versity_created": False,
+            "is_versity_running": False,
+            "is_watchdog_alive": False,
+            "is_tls_self_signed": None,
+            "tls_days_remaining": None,
+            "tls_fingerprint": None,
+            "unix_timestamp": 100,
+            "timezone_name": "UTC",
+        }
+
+        with patch(
+            "app.routers.gocryptfs_health.gocryptfs_health",
+            new=AsyncMock(return_value=health),
+        ):
+            result = await gocryptfs_health_router()
+
+        self.assertEqual(result.model_dump(), health)

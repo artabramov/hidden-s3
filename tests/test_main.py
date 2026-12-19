@@ -43,14 +43,14 @@ _ENV = {
     "API_PREFIX": "/api/v1",
     "LOG_LEVEL": "INFO",
     "LOG_FORMAT": "%(message)s",
-    "CORS_ALLOW_ORIGINS": "http://localhost:3000, http://localhost:5173, ,",
+    "CORS_ALLOW_ORIGINS": "https://localhost:3000, https://localhost:5173, ,",
     "CORS_MAX_AGE_SECONDS": "86400",
     "VERSITY_HOST": "127.0.0.1",
     "VERSITY_PORT": "9000",
     "VERSITY_WEBGUI_HOST": "127.0.0.1",
     "VERSITY_WEBGUI_PORT": "8080",
-    "VERSITY_WEBGUI_GATEWAY": "http://localhost:9000",
-    "VERSITY_WEBGUI_CORS_ALLOW_ORIGIN": "http://localhost:8080",
+    "VERSITY_WEBGUI_GATEWAY": "https://localhost:9000",
+    "VERSITY_WEBGUI_CORS_ALLOW_ORIGIN": "https://localhost:8080",
     "VERSITY_START_TIMEOUT_SECONDS": "5",
     "VERSITY_STOP_TIMEOUT_SECONDS": "5",
     "VERSITY_POLL_INTERVAL_SECONDS": "0.25",
@@ -128,7 +128,7 @@ class TestApplication(unittest.IsolatedAsyncioTestCase):
         self.assertIs(stack[1].cls, CORSMiddleware)
         self.assertEqual(
             stack[1].kwargs["allow_origins"],
-            ["http://localhost:3000", "http://localhost:5173"],
+            ["https://localhost:3000", "https://localhost:5173"],
         )
         self.assertIs(stack[1].kwargs["allow_credentials"], True)
         self.assertEqual(stack[1].kwargs["allow_methods"], ["*"])
