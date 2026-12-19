@@ -1,5 +1,9 @@
 # Changelog
 
+## [0.9.6] - 2026-12-19
+- Updated **README.md** for mandatory HTTPS, the **hidden-tls** volume, and the simplified **FORCE=1** quick start.
+- Updated the architecture **Mermaid** diagram to show the TLS credentials volume alongside encrypted storage and secrets.
+
 ## [0.9.5] - 2026-12-19
 - **make install** now chooses the TLS certificate in this order: import **TLS_CERT**/**TLS_KEY** when provided; otherwise keep a valid bundle already on **hidden-tls**; otherwise generate a self-signed certificate only with **FORCE=1**; otherwise fail with a clear error. A damaged or incomplete bundle without an explicit replacement fails regardless of **FORCE**.
 - Checks and validation run before the existing container is removed; **hidden-tls** is not changed while that container is still running.

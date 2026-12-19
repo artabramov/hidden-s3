@@ -7,12 +7,13 @@ independently of the S3 layer while maintaining full S3 compatibility.
 Built on `gocryptfs` and `VersityGW`, the system combines encrypted
 storage with an S3-compatible gateway. `VersityGW` provides the S3 API,
 IAM, and WebGUI, while `FastAPI` manages the storage lifecycle through
-an OpenAPI interface.
+an OpenAPI interface. All external interfaces are available exclusively
+over HTTPS.
 
-It runs as a `Docker` container with persistent state stored in two
-volumes: `cipherdir` for encrypted data and a bind-mounted `secrets`
-volume for internal secrets. The `secrets` volume can reside on
-removable media or a separate remote host.
+It runs as a `Docker` container with persistent state stored in three
+volumes: `cipherdir` for encrypted data, `tls` for TLS credentials,
+and a bind-mounted `secrets` volume for internal secrets. The `secrets`
+volume can reside on removable media or a separate remote host.
 
 The `cipherdir` is mounted through `gocryptfs` using an encrypted
 passphrase stored in `secrets` and unlocked with a `master password`.
@@ -42,62 +43,67 @@ If you like it, star it ⭐ — it helps discoverability. Thank you!
 
 ## Quick start
 
-Before installation, ensure the host meets the following requirements:
-
-- Linux host with Docker and FUSE support.
-- Docker permissions required for FUSE mounts.
-- Shared mount propagation for external secrets storage.
-- GNU Make for installation using the provided Makefile.
-
-Mount remote storage or removable media at `/mnt/hidden/secrets` to
-store the application secrets, then build and run the container:
-
-```sh
-make install
-```
-
-Or, use force mode in a trusted environment (the `/mnt/hidden/secrets`
-path will be created automatically as a local directory on the host
-filesystem):
+On a Linux host with Docker, FUSE support, and GNU Make installed,
+run the following command from the project root:
 
 ```sh
 make install FORCE=1
 ```
 
-By default, the management interface is exposed on port `8081`. Use it
-to initialize and mount the encrypted storage and manage its state:
+The `FORCE=1` option allows the use of a local directory for application
+secrets and generates a self-signed TLS certificate if none exists. This
+mode is intended for use in trusted environments. For detailed installation
+instructions, TLS configuration, and external secrets storage, see the
+[How-to guides](./HOWTO.md).
 
-[http://localhost:8081/docs](http://localhost:8081/docs)
+Open the management API to initialize and mount the encrypted storage.
+Save the S3 root credentials returned during initialization.
 
-Once the storage is mounted, the S3 API is available on port `9000` and
-the WebGUI on port `8080`:
+[https://localhost:8081/docs](https://localhost:8081/docs)
 
-[http://localhost:8080](http://localhost:8080)
+Once the storage is mounted, the following interfaces are available:
+
+- S3 API — [https://localhost:9000](https://localhost:9000)
+- WebGUI — [https://localhost:8080](https://localhost:8080)
 
 That's it — use your preferred S3-compatible client or the WebGUI.
 
 ## How it works
 
-S3 data and IAM state reside within the encrypted filesystem. Decrypted
-data is available only while the filesystem is mounted and is accessible
-externally only through the S3 gateway.
+All persistent data is stored outside the Docker container across
+three volumes: two Docker-managed volumes for encrypted storage and TLS
+credentials, and a bind-mounted volume for encrypted application secrets.
+The TLS credentials are shared across all external interfaces, which
+require HTTPS.
 
-Initialization, mounting, manual unmounting, and other operations on the
-encrypted storage require both the `secrets` volume to be available and
-the `master password` to be provided. If either is unavailable, the
-storage remains protected.
+| Persistent location                 | Contents                                               |
+|-------------------------------------|--------------------------------------------------------|
+| `hidden-cipherdir`<br>Docker volume | Encrypted filesystem containing S3 data and IAM state  |
+| `hidden-tls`<br>Docker volume       | Certificate chain and unencrypted TLS private key      |
+| `/mnt/hidden/secrets`<br>Bind mount | Encrypted gocryptfs passphrase and S3 root credentials |
+
+To access the encrypted filesystem on the `cipherdir` volume, the
+`secrets` volume must be available and the `master password` must
+be provided. The master password decrypts the `gocryptfs` passphrase
+stored on the `secrets` volume. This passphrase is then used to mount
+the encrypted filesystem and decrypt the S3 root credentials.
+
+The decrypted filesystem is mounted inside the container and is
+externally accessible only through the S3 gateway. It can be
+unmounted either manually or automatically.
 
 ```mermaid
 flowchart LR
     subgraph VOL["External volumes"]
         direction TB
         STORAGE["<b>Encrypted storage</b><br/><small>hidden-cipherdir</small>"]
-        SECRET["<b>Encrypted secret</b><br/><small>/mnt/hidden</small>"]
+        TLS["<b>TLS credentials</b><br/><small>hidden-tls</small>"]
+        SECRETS["<b>Encrypted secrets</b><br/><small>/mnt/hidden</small>"]
     end
 
     subgraph INT["Container internals"]
         direction TB
-        H["<b>Hidden S3</b><br/>Mounts encrypted storage,<br/>runs the S3 gateway, and<br/>automatically shuts down<br/>and unmounts when required."]
+        H["<b>Hidden S3</b><br/>Mounts encrypted storage,<br/>runs the S3 gateway, and<br/>automatically stops the gateway<br/>and unmounts storage when required."]
     end
 
     subgraph EXT["External interfaces"]
@@ -108,7 +114,8 @@ flowchart LR
     end
 
     STORAGE --> H
-    SECRET --> H
+    TLS --> H
+    SECRETS --> H
 
     H --> REST
     H --> S3
@@ -117,7 +124,7 @@ flowchart LR
     classDef blue fill:#07539c,color:#fff,stroke:#07539c,stroke-width:2px;
     classDef interface fill:#fff,color:#000,stroke:none;
 
-    class H,SECRET,STORAGE blue;
+    class H,SECRETS,STORAGE,TLS blue;
     class REST,S3,GUI interface;
 
     style EXT fill:none,stroke:#888,stroke-dasharray:5 5
@@ -149,10 +156,10 @@ sequenceDiagram
 ```
 
 As an additional protection layer, a `watchdog` monitors critical
-runtime conditions. If the application process fails, the `secrets`
-volume becomes unavailable, or the storage itself becomes inaccessible,
-it automatically unmounts the decrypted filesystem and stops the S3
-gateway.
+runtime conditions. If the application process stops running or the
+`secrets` volume becomes unavailable, it automatically unmounts the
+decrypted filesystem and stops the S3 gateway. If the filesystem is
+no longer mounted, the watchdog ensures that the S3 gateway is stopped.
 
 ## What is protected
 
@@ -161,9 +168,10 @@ volumes, or the host system. Encryption remains independent of the S3
 layer and application-level access controls.
 
 - **Stolen host or unauthorized disk access.** The `cipherdir` contains
-encrypted data only. Physical access to the host or storage, raw disk
-access, filesystem recovery tools, or direct inspection of the encrypted
-volume do not expose plaintext file contents or names.
+encrypted data only. When the host is powered off or the encrypted
+filesystem is unmounted, physical access to the host or storage, raw
+disk access, filesystem recovery tools, or direct inspection of the
+encrypted volume do not expose plaintext file contents or names.
 
 - **Leaked volume data.** The `cipherdir` and `secrets` volumes are
 protected independently. A copied or exposed `cipherdir` remains
@@ -184,10 +192,15 @@ mounted directly with `gocryptfs` using the decrypted passphrase,
 providing access to its POSIX files and directories independently
 of the application.
 
+- **Network traffic interception.** HTTPS is mandatory for all
+external interfaces. The management API, S3 API, and WebGUI share
+a single TLS certificate and private key, protecting credentials
+and transferred data from interception and tampering in transit.
+
 ## What is not protected against
 
-The protection model does not cover compromised runtime environments
-or recovery from a lost master password.
+The protection model assumes a trusted runtime environment, trusted
+extensions, and proper management of passwords and recovery secrets.
 
 - **Runtime host or container compromise.** While the encrypted
 filesystem is mounted, decrypted data exists inside the container.
@@ -196,12 +209,8 @@ container may be able to access the decrypted filesystem directly.
 
 - **Forgotten master password.** The `master password` is not stored
 anywhere. If lost, the encrypted passphrase cannot be unlocked and the
-storage cannot be recovered.
-
-- **Unsecured network access.** TLS is disabled by default. It can be
-enabled for the S3 API and WebGUI with a certificate and private key.
-The management API still needs TLS at the infrastructure level. Without
-TLS, network traffic may be intercepted.
+storage cannot be recovered (unless the `gocryptfs` passphrase was saved
+separately beforehand).
 
 - **Malicious extensions.** Extensions run inside the application
 process with full access to its internal state. Installing an extension
