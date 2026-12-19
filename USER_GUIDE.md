@@ -1,5 +1,111 @@
 # User Guide
 
+### Getting started
+
+- [System requirements](#system-requirements)
+- Configuration
+- Installation
+- Storage initialization
+
+### Storage management
+
+- Mounting and unmounting
+- Accessing storage
+- Managing users and permissions
+- Changing the master password
+- Revealing storage credentials
+- Resetting storage
+- Automatic unmounting
+
+### Maintenance
+
+- Starting and stopping the container
+- Managing TLS certificates
+- Monitoring storage health
+- Viewing logs
+- Upgrading
+- Uninstallation
+
+### Backup and recovery
+
+- Backing up storage
+- Restoring storage
+- Emergency recovery without Hidden S3
+
+### Extensions
+
+- Creating an extension
+- Registering event handlers
+- Enabling and disabling extensions
+
+## System requirements
+
+Hidden S3 is distributed as a Docker container to simplify deployment
+across different Linux environments. All application components and
+their dependencies are bundled into a single image, eliminating the
+need to install and configure them individually on the host.
+
+The host system must meet the following requirements:
+
+- **Operating system:** Linux with support for FUSE (Filesystem in
+  Userspace) and shared mount propagation.
+- **Processor architecture:** An `x86_64` (`amd64`) processor, required
+  by the precompiled `VersityGW` package.
+- **Software:** Docker Engine for building and running the container,
+  GNU Make for executing installation and maintenance commands, and
+  `sudo` for performing privileged filesystem operations.
+
+FUSE (Filesystem in Userspace) allows applications to implement
+filesystems outside the operating system kernel. It is used by
+`gocryptfs` to encrypt and decrypt data transparently.
+
+Shared mount propagation allows filesystem mount and unmount events
+on the host to be reflected inside the container. This is necessary
+for detecting the removal of external storage containing application
+secrets. The installation process configures it automatically.
+
+To verify that Docker, GNU Make, and the FUSE device are available,
+run the following commands on the host:
+
+```sh
+docker info
+make --version
+ls -l /dev/fuse
+```
+
+> [!NOTE]
+> The current installation process uses a precompiled `VersityGW`
+> package for the `amd64` architecture. Other processor architectures
+> are currently unsupported.
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+# User Guide
+
 - [How to enable TLS for S3 and WebGUI](#how-to-enable-tls-for-s3-and-webgui)
 - [How to mount cipherdir directly with gocryptfs](#how-to-mount-cipherdir-directly-with-gocryptfs)
 - [How to add an extension](#how-to-add-an-extension)
