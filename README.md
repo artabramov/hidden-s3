@@ -39,7 +39,7 @@ If you like it, star it ⭐ — it helps discoverability. Thank you!
 
 - Architectural decisions: [ADR.md](./ADR.md)
 - OWASP self-assessment: [SECURITY.md](./SECURITY.md)
-- How-to guides: [HOWTO.md](./HOWTO.md)
+- User guide: [USER_GUIDE.md](./USER_GUIDE.md)
 
 ## Quick start
 
@@ -54,7 +54,7 @@ The `FORCE=1` option allows the use of a local directory for application
 secrets and generates a self-signed TLS certificate if none exists. This
 mode is intended for use in trusted environments. For detailed installation
 instructions, TLS configuration, and external secrets storage, see the
-[How-to guides](./HOWTO.md).
+[User Guide](./USER_GUIDE.md)..
 
 Open the management API to initialize and mount the encrypted storage.
 Save the S3 root credentials returned during initialization.

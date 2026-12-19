@@ -1,4 +1,4 @@
-# How-to guides
+# User Guide
 
 - [How to enable TLS for S3 and WebGUI](#how-to-enable-tls-for-s3-and-webgui)
 - [How to mount cipherdir directly with gocryptfs](#how-to-mount-cipherdir-directly-with-gocryptfs)
