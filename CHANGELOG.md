@@ -5,6 +5,7 @@
 - Updated the architecture **Mermaid** diagram to show the TLS credentials volume alongside encrypted storage and secrets.
 - Updated **SECURITY.md** for mandatory HTTPS on all interfaces, the **hidden-tls** volume, **FORCE=1** self-signed generation, **.dockerignore** exclusions for certificate and key files, and the note that **reset** leaves TLS credentials intact.
 - Renamed **HOWTO.md** to **USER_GUIDE.md**.
+- Updated the architecture diagram **docs/img/schema.png** to show the TLS credentials volume and HTTPS-only external interfaces.
 
 ## [0.9.5] - 2026-12-19
 - **make install** now chooses the TLS certificate in this order: import **TLS_CERT**/**TLS_KEY** when provided; otherwise keep a valid bundle already on **hidden-tls**; otherwise generate a self-signed certificate only with **FORCE=1**; otherwise fail with a clear error. A damaged or incomplete bundle without an explicit replacement fails regardless of **FORCE**.
