@@ -49,15 +49,14 @@ The host system must meet the following requirements:
 
 - **Operating system:** Linux with support for FUSE (Filesystem in
   Userspace) and shared mount propagation.
-- **Processor architecture:** An `x86_64` (`amd64`) processor, required
-  by the precompiled `VersityGW` package.
+- **Processor architecture:** An `x86_64` (`amd64`) processor.
 - **Software:** Docker Engine for building and running the container,
   GNU Make for executing installation and maintenance commands, and
   `sudo` for performing privileged filesystem operations.
 
-FUSE (Filesystem in Userspace) allows applications to implement
-filesystems outside the operating system kernel. It is used by
-`gocryptfs` to encrypt and decrypt data transparently.
+FUSE allows applications to implement filesystems outside the operating
+system kernel. It is used by `gocryptfs` to encrypt and decrypt data
+transparently.
 
 Shared mount propagation allows filesystem mount and unmount events
 on the host to be reflected inside the container. This is necessary
@@ -74,9 +73,10 @@ ls -l /dev/fuse
 ```
 
 > [!NOTE]
-> The current installation process uses a precompiled `VersityGW`
-> package for the `amd64` architecture. Other processor architectures
-> are currently unsupported.
+> The current architecture restriction is due to the use of a
+> precompiled `VersityGW` package during installation. Supporting
+> additional architectures would require corresponding builds of
+> `VersityGW`.
 
 
 
