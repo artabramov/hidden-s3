@@ -1,5 +1,9 @@
 # Changelog
 
+## [0.9.4] - 2026-12-19
+- Fixed **make install** ignoring every failure of **docker rm**: only a missing container is ignored now, so a failed removal no longer continues into the TLS import.
+- Fixed **make tls** treating any **docker container inspect** failure as a missing container: only a confirmed absence is allowed, and an unknown state stops the command. The check uses **container inspect** so a same-named image is never inspected by mistake.
+
 ## [0.9.3] - 2026-12-19
 - Fixed **make install** importing a provided TLS certificate while the previous container was still running: the pair is now validated first without touching **hidden-tls**, the container is stopped next, and only then is the pair written to the volume, so health never reports a certificate that Uvicorn is not serving.
 - Fixed **make tls** treating a **paused** or **restarting** container as stopped, and treating a failed Docker query as if the container were stopped.

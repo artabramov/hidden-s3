@@ -97,7 +97,12 @@ install:
 
 	$(if $(TLS_CERT),$(tls_validate))
 
-	@docker rm -f hidden-s3 >/dev/null 2>&1 || true
+	@if ! out=$$(docker rm -f hidden-s3 2>&1); then \
+		echo "$$out" | grep -qi 'No such container' || { \
+			echo "$$out" >&2; \
+			exit 1; \
+		}; \
+	fi
 
 	$(if $(TLS_CERT),$(tls_run))
 
@@ -132,13 +137,19 @@ tls:
 		echo "error: cannot query Docker." >&2; \
 		exit 1; \
 	fi
-	@status=$$(docker inspect -f '{{.State.Status}}' hidden-s3 2>/dev/null || true); \
-	case "$$status" in \
-		running|paused|restarting) \
-			echo "error: hidden-s3 is $$status. Stop it first: make stop" >&2; \
+	@if ! status=$$(docker container inspect -f '{{.State.Status}}' hidden-s3 2>&1); then \
+		echo "$$status" | grep -qi 'No such container' || { \
+			echo "$$status" >&2; \
 			exit 1; \
-			;; \
-	esac
+		}; \
+	else \
+		case "$$status" in \
+			running|paused|restarting) \
+				echo "error: hidden-s3 is $$status. Stop it first: make stop" >&2; \
+				exit 1; \
+				;; \
+		esac; \
+	fi
 	@if ! docker image inspect hidden-s3 >/dev/null 2>&1; then \
 		echo "error: image hidden-s3 is missing. Run make install first." >&2; \
 		exit 1; \
