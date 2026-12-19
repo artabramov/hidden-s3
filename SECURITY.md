@@ -7,7 +7,6 @@ scripts and does not constitute a full security audit.
 
 OWASP Top 10 (2025): [owasp.org/Top10/2025/](https://owasp.org/Top10/2025/)
 
-
 ## Known security limitations
 
 Hidden S3 protects stored data primarily while the encrypted filesystem
@@ -42,7 +41,6 @@ not direct exposure of its management API to the public Internet.
 These are current implementation limitations, not guarantees that every
 listed failure will occur. Details follow.
 
-
 ## Threat model
 
 Hidden S3 is intended as a **self-hosted**, **single-tenant** storage
@@ -71,7 +69,6 @@ volumetric DDoS and edge-layer flooding, rate limits and access rules
 for the management API, physical handling of the removable `secrets`
 media, backups of the `cipherdir`, host and Docker hardening, and
 management of `VersityGW` IAM users and bucket policies (see A01/A02/A06).
-
 
 ## A01: Broken Access Control
 
@@ -110,9 +107,10 @@ management of `VersityGW` IAM users and bucket policies (see A01/A02/A06).
    path; the response must be treated as a live root secret.
 
 6. **`POST /gocryptfs/reset`** attempts to irreversibly delete the
-   contents of the `cipherdir` and stored secrets after a single master
-   password check. There is no additional confirmation step. It uses
-   lazy unmount before deletion when storage is mounted; cleanup is not
+   contents of the `cipherdir` and stored application secrets after
+   a single master password check. TLS credentials remain intact.
+   There is no additional confirmation step. It uses lazy unmount
+   before deletion when storage is mounted; cleanup is not
    transactional and does not verify that all prior file users exited.
 
 7. Access to buckets and objects is controlled by `VersityGW` and its
@@ -128,21 +126,15 @@ management of `VersityGW` IAM users and bucket policies (see A01/A02/A06).
    for orchestration and monitoring but assists reconnaissance if the
    API is exposed; gate it at the network or proxy layer when needed.
 
-
 ## A02: Security Misconfiguration
 
-1. TLS is disabled by default, the services bind to `0.0.0.0`, and
-   `make install` publishes ports `8081`, `9000`, and `8080` on all host
-   interfaces. `VersityGW` supports native TLS for the S3 API and
-   WebGUI through `VGW_CERT` and `VGW_KEY`; both endpoints use the same
-   certificate pair unless configured separately. The certificate and
-   key can be copied into the image at build time as documented in
-   `README.md`, which makes the private key available to anyone with
-   access to the image. The management API has no built-in TLS and
-   requires external termination. Without TLS or a private network,
-   the master password, revealed passphrase, and S3 credentials cross
-   the network in cleartext. Direct access from untrusted networks is
-   considered an insecure deployment.
+1. HTTPS is mandatory for all external interfaces. The management API,
+   S3 API, and WebGUI share a single TLS certificate and private key.
+   The services bind to `0.0.0.0`, and `make install` publishes ports
+   `8081`, `9000`, and `8080` on all host interfaces. TLS protects
+   network traffic but does not restrict access to these interfaces.
+   Operators must enforce appropriate network access controls,
+   particularly for the management API.
 
 2. The API schema and documentation endpoints (`/docs`, `/openapi.json`)
    are always accessible, and Swagger UI has "try it out" enabled. This
@@ -160,10 +152,11 @@ management of `VersityGW` IAM users and bucket policies (see A01/A02/A06).
 4. `make install` bind-mounts the parent directory of the `secrets`
    volume with `rslave` propagation and marks it as a shared mount on the
    host, so that removal of the media on the host is visible inside the
-   container. With `make install FORCE=1`, the `secrets` directory is
-   created as a local directory on the host filesystem; the detachable
-   secret protection then depends on the operator removing the media or
-   files manually.
+   container. With `make install FORCE=1`, the mountpoint requirement
+   is waived, and a local directory is created if necessary. This mode
+   also permits the generation of a self-signed TLS certificate if no
+   certificate is supplied or already stored. It is intended for use
+   in trusted environments.
 
 5. The application relies on environment-based configuration. On the
    first start, the entrypoint copies the bundled `.env` to
@@ -176,11 +169,14 @@ management of `VersityGW` IAM users and bucket policies (see A01/A02/A06).
    serializes storage operations relies on this constraint; running
    several workers would break that guarantee.
 
-7. Sensitive data is separated at the storage level. Encrypted S3 data
-   and IAM state reside in the `cipherdir` Docker volume, while the
-   encrypted passphrase and the encrypted `VersityGW` credentials reside
-   in the bind-mounted `secrets` volume (ADR-07). This separation allows
-   the `secrets` volume to be kept on removable media or a remote host.
+7. Sensitive data is separated across three persistent volumes.
+   Encrypted S3 data and IAM state reside in the `cipherdir` Docker
+   volume, while the encrypted passphrase and encrypted `VersityGW`
+   credentials reside in the bind-mounted `secrets` volume (ADR-07).
+   This separation allows the `secrets` volume to be kept on removable
+   media or a remote host. The TLS certificate chain and unencrypted
+   private key reside in a separate `hidden-tls` Docker volume.
+   Access to this volume and its backups must be restricted.
 
 8. **CORS** for the management API is driven by `CORS_ALLOW_ORIGINS`.
    An empty value yields an empty allow-list. Listed origins receive
@@ -195,11 +191,12 @@ management of `VersityGW` IAM users and bucket policies (see A01/A02/A06).
    is served by the framework). These headers do not apply to the
    `VersityGW` S3 API and WebGUI.
 
-10. `.dockerignore` keeps the image context to the application source,
-    the bundled `.env`, `requirements.txt`, and `entrypoint.sh`. Git
-    metadata, tests, documentation, and local tooling are not copied
-    into the image.
-
+10. `.dockerignore` excludes SSH directories, certificate and private
+    key files matching `*.pem`, `*.crt`, and `*.key`, Python cache
+    files, and coverage data. Other files in the build context,
+    including documentation, tests, and local configuration files,
+    may be copied into the image. Operators must ensure that sensitive
+    files are kept outside the build context.
 
 ## A03: Software Supply Chain Failures
 
@@ -234,7 +231,6 @@ management of `VersityGW` IAM users and bucket policies (see A01/A02/A06).
    `ENABLED_EXTENSIONS` (ADR-09). They are not signed or verified by
    checksum, and any third-party dependencies they need are outside
    `requirements.txt`. Their review is the operator's responsibility.
-
 
 ## A04: Cryptographic Failures
 
@@ -297,9 +293,10 @@ management of `VersityGW` IAM users and bucket policies (see A01/A02/A06).
     swap; operators on sensitive deployments should disable swap or use
     OS-level encrypted swap.
 
-11. `VersityGW` can provide TLS for the S3 API and WebGUI when both a
-    certificate and private key are configured. The management API
-    still relies on the deployment environment for TLS termination.
+11. HTTPS is mandatory for all external interfaces. `Uvicorn` provides
+    native TLS for the management API, while `VersityGW` provides native
+    TLS for the S3 API and WebGUI. All three interfaces share a single
+    certificate and private key. Plain HTTP connections are not supported.
 
 12. **Emergency recovery** is possible without the application: the
     passphrase returned by `/gocryptfs/reveal` can be used to mount the
@@ -308,6 +305,18 @@ management of `VersityGW` IAM users and bucket policies (see A01/A02/A06).
     stored data, so it should be used only on a trusted machine and
     treated like a live root secret.
 
+13. Self-signed certificates are generated using `ECDSA` with the
+    `P-256` curve and a validity period of 730 days. Subject Alternative
+    Names (SANs) are derived from `TLS_HOSTS`. Self-signed certificates
+    provide transport encryption but require explicit client trust
+    to establish server identity.
+
+14. The TLS private key is stored unencrypted in the `hidden-tls`
+    Docker volume to allow unattended startup. Compromise of this key
+    affects all three external interfaces and may allow server
+    impersonation. The TLS private key is independent of the storage
+    encryption mechanism and does not grant access to encrypted data
+    or application secrets.
 
 ## A05: Injection
 
@@ -328,7 +337,6 @@ management of `VersityGW` IAM users and bucket policies (see A01/A02/A06).
 
 5. No direct execution of user-supplied code or expressions is supported
    within the application, limiting the risk of code injection.
-
 
 ## A06: Insecure Design
 
@@ -378,7 +386,6 @@ management of `VersityGW` IAM users and bucket policies (see A01/A02/A06).
    attempt to defend against a compromised host or container while the
    storage is mounted.
 
-
 ## A07: Authentication Failures
 
 1. Authentication on the management API uses a single factor: the master
@@ -404,7 +411,6 @@ management of `VersityGW` IAM users and bucket policies (see A01/A02/A06).
    which echoes the submitted value of the failing field back to the
    client. A master password rejected by composition rules is therefore
    returned in the response body; it is not written to logs.
-
 
 ## A08: Software or Data Integrity Failures
 
@@ -439,6 +445,20 @@ management of `VersityGW` IAM users and bucket policies (see A01/A02/A06).
    operation succeeds and the lock is released, and cannot change the
    operation result (ADR-10).
 
+7. Imported TLS credentials are validated before installation. The
+   certificate chain and private key must be in PEM format, the private
+   key must match the server certificate, and the server certificate
+   must be within its validity period. Encrypted private keys are
+   rejected. The pair must also load successfully into a TLS server
+   context. Certificate chain trust remains the responsibility of
+   the operator and connecting clients.
+
+8. TLS credentials are replaced atomically as a pair. The certificate
+   chain and private key are written to a new directory before the
+   `current` symbolic link is atomically switched to the new location.
+   A failure before the switch leaves the previously active pair
+   intact. Certificate replacement requires the application container
+   to be stopped.
 
 ## A09: Security Logging and Alerting Failures
 
@@ -476,6 +496,12 @@ management of `VersityGW` IAM users and bucket policies (see A01/A02/A06).
 7. `VersityGW` writes its own output to the container standard error.
    The application does not enable `VersityGW` access logging.
 
+8. TLS certificate validity is checked at container startup. A warning
+   is logged if the certificate has expired, is not yet valid, or
+   expires in fewer than 30 days. The `/gocryptfs/health` endpoint
+   exposes the certificate's SHA-256 fingerprint, remaining validity
+   in days, and self-signed status. Continuous monitoring, expiration
+   alerts, and certificate renewal are the operator's responsibility.
 
 ## A10: Mishandling of Exceptional Conditions
 
@@ -532,3 +558,17 @@ management of `VersityGW` IAM users and bucket policies (see A01/A02/A06).
     A hook that ignores cancellation or blocks the event loop can still
     delay the response. A missing or failing extension stops the
     application at startup instead of running without it.
+
+11. At container startup, TLS credentials are verified before the
+    watchdog and management API are started. A missing, incomplete,
+    malformed, or mismatched certificate and private key pair prevents
+    the container from starting. TLS credentials are never generated
+    or replaced automatically at startup, and there is no fallback
+    to plain HTTP.
+
+12. Certificate validity periods are enforced during import. An expired
+    or not-yet-valid certificate is rejected. At container startup,
+    however, an existing certificate outside its validity period
+    triggers a warning without preventing startup. Clients performing
+    certificate validation may reject connections until a valid
+    certificate is installed.
