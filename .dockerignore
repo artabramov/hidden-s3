@@ -1,4 +1,7 @@
 **/.ssh
+**/*.pem
+**/*.crt
+**/*.key
 *.pyc
 __pycache__
 .coverage

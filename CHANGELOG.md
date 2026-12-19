@@ -1,5 +1,9 @@
 # Changelog
 
+## [0.9.3] - 2026-12-19
+- Fixed **make install** importing a provided TLS certificate while the previous container was still running: the pair is now validated first without touching **hidden-tls**, the container is stopped next, and only then is the pair written to the volume, so health never reports a certificate that Uvicorn is not serving.
+- Fixed **make tls** treating a **paused** or **restarting** container as stopped, and treating a failed Docker query as if the container were stopped.
+
 ## [0.9.2] - 2026-12-19
 - The **Management API**, the **S3 API**, and the **WebGUI** are now served over **HTTPS only**, all with the same certificate; plain HTTP is no longer accepted.
 - The certificate and key are stored in the new **hidden-tls** Docker volume, mounted at **INSTALL_TLS**.

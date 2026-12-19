@@ -31,15 +31,30 @@ define tls_check_args
 	fi
 endef
 
-# Runs a TLS command of the application in a one-off container that
-# has only the hidden-tls volume and, for import, the provided files
-# mounted read-only. Symbolic links in the provided paths are resolved
-# on the host.
+# Bind-mounts the provided certificate and key into the one-off
+# container. Symbolic links in the provided paths are resolved on
+# the host.
+define tls_file_mounts
+	$(if $(TLS_CERT),--mount type=bind$(,)source="$$(realpath "$(TLS_CERT)")"$(,)target=$(TLS_IMPORT_DIR)/cert.pem$(,)readonly) \
+	$(if $(TLS_KEY),--mount type=bind$(,)source="$$(realpath "$(TLS_KEY)")"$(,)target=$(TLS_IMPORT_DIR)/key.pem$(,)readonly)
+endef
+
+# Validates the provided pair with the same import checks, writing
+# only to a throwaway tmpfs so the hidden-tls volume is not touched.
+define tls_validate
+	docker run --rm \
+	--mount type=tmpfs,destination=$(INSTALL_TLS) \
+	$(tls_file_mounts) \
+	hidden-s3 tls import \
+	$(TLS_IMPORT_DIR)/cert.pem $(TLS_IMPORT_DIR)/key.pem
+endef
+
+# Runs a TLS command against the hidden-tls volume. With TLS_CERT and
+# TLS_KEY set, imports that pair; otherwise runs the command in $(1).
 define tls_run
 	docker run --rm \
 	-v hidden-tls:$(INSTALL_TLS) \
-	$(if $(TLS_CERT),--mount type=bind$(,)source="$$(realpath "$(TLS_CERT)")"$(,)target=$(TLS_IMPORT_DIR)/cert.pem$(,)readonly) \
-	$(if $(TLS_KEY),--mount type=bind$(,)source="$$(realpath "$(TLS_KEY)")"$(,)target=$(TLS_IMPORT_DIR)/key.pem$(,)readonly) \
+	$(tls_file_mounts) \
 	hidden-s3 tls \
 	$(if $(TLS_CERT),import $(TLS_IMPORT_DIR)/cert.pem $(TLS_IMPORT_DIR)/key.pem,$(1))
 endef
@@ -80,9 +95,11 @@ install:
 
 	docker build -t hidden-s3 .
 
-	$(if $(TLS_CERT),$(call tls_run))
+	$(if $(TLS_CERT),$(tls_validate))
 
 	@docker rm -f hidden-s3 >/dev/null 2>&1 || true
+
+	$(if $(TLS_CERT),$(tls_run))
 
 	docker run -dit \
 	--init \
@@ -99,6 +116,9 @@ install:
 	--name hidden-s3 \
 	hidden-s3
 
+uninstall:
+	docker rm -f hidden-s3
+
 start:
 	docker start hidden-s3
 
@@ -108,10 +128,17 @@ stop:
 tls:
 	$(tls_check_args)
 
-	@if [ -n "$$(docker ps -q --filter name=^hidden-s3$$ --filter status=running)" ]; then \
-		echo "error: hidden-s3 is running. Stop it first: make stop" >&2; \
+	@if ! docker info >/dev/null 2>&1; then \
+		echo "error: cannot query Docker." >&2; \
 		exit 1; \
 	fi
+	@status=$$(docker inspect -f '{{.State.Status}}' hidden-s3 2>/dev/null || true); \
+	case "$$status" in \
+		running|paused|restarting) \
+			echo "error: hidden-s3 is $$status. Stop it first: make stop" >&2; \
+			exit 1; \
+			;; \
+	esac
 	@if ! docker image inspect hidden-s3 >/dev/null 2>&1; then \
 		echo "error: image hidden-s3 is missing. Run make install first." >&2; \
 		exit 1; \
@@ -120,9 +147,6 @@ tls:
 	$(call tls_run,generate)
 
 	@echo "TLS certificate updated. Start the container: make start"
-
-uninstall:
-	docker rm -f hidden-s3
 
 audit:
 	docker exec hidden-s3 pip install bandit
