@@ -5,7 +5,6 @@ import ipaddress
 import os
 import runpy
 import ssl
-import stat
 import tempfile
 import unittest
 from datetime import datetime, timedelta, timezone
@@ -21,6 +20,7 @@ from app import io as app_io
 from app.runtime import tls
 from app.runtime.tls import (
     TLSError,
+    TLSMissingError,
     _check_usable,
     _generate_bundle,
     _is_self_signed,
@@ -245,32 +245,19 @@ class TestGenerateBundle(_TLSDirTestCase):
 
 
 class TestEnsure(_TLSDirTestCase):
-    async def test_generates_bundle_when_both_files_are_missing(self):
-        with patch.object(tls, "log") as log:
-            await tls_ensure(self.tls_dir, "localhost")
+    async def test_rejects_when_bundle_is_missing(self):
+        with self.assertRaises(TLSMissingError):
+            await tls_ensure(self.tls_dir)
 
-        name = os.path.basename(self.current_target())
-        set_dir = os.path.join(self.sets_dir, name)
-        self.assertEqual(self.current_target(), os.path.join("sets", name))
-        self.assertEqual(os.listdir(self.sets_dir), [name])
-        self.assertEqual(sorted(os.listdir(set_dir)), ["cert.pem", "key.pem"])
-        for filename in ("cert.pem", "key.pem"):
-            mode = os.stat(os.path.join(set_dir, filename)).st_mode
-            self.assertEqual(stat.S_IMODE(mode), 0o600)
-
-        self.assertTrue(_is_self_signed(self.current_cert()[0]))
-        log.info.assert_called_once()
-        self.assertEqual(
-            log.info.call_args.args[0],
-            "msg=tls_generated fingerprint=%s",
-        )
+        self.assertFalse(os.path.exists(self.current))
+        self.assertFalse(os.path.exists(self.sets_dir))
 
     async def test_keeps_existing_bundle(self):
-        await tls_ensure(self.tls_dir, "localhost")
+        await tls_generate(self.tls_dir, "localhost")
         target = self.current_target()
 
         with patch.object(tls, "log") as log:
-            await tls_ensure(self.tls_dir, "other.example")
+            await tls_ensure(self.tls_dir)
 
         self.assertEqual(self.current_target(), target)
         log.warning.assert_not_called()
@@ -280,26 +267,11 @@ class TestEnsure(_TLSDirTestCase):
         )
         self.assertEqual(log.info.call_args.args[2], 729)
 
-    async def test_removes_leftovers_of_interrupted_installs(self):
-        await tls_ensure(self.tls_dir, "localhost")
-        target = self.current_target()
-        orphan = os.path.join(self.sets_dir, "orphan")
-        os.makedirs(orphan)
-        _write(os.path.join(orphan, "cert.pem"), b"")
-        _write(os.path.join(self.sets_dir, "stray"), b"")
-
-        await tls_ensure(self.tls_dir, "localhost")
-
-        self.assertEqual(
-            os.listdir(self.sets_dir),
-            [os.path.basename(target)],
-        )
-
     async def test_rejects_current_that_is_not_a_symlink(self):
         os.mkdir(self.current)
 
         with self.assertRaisesRegex(TLSError, "not a valid bundle symlink"):
-            await tls_ensure(self.tls_dir, "localhost")
+            await tls_ensure(self.tls_dir)
 
     async def test_rejects_symlink_outside_sets(self):
         for target in (self.input_dir, "sets/..", "other/name", "sets/"):
@@ -310,7 +282,7 @@ class TestEnsure(_TLSDirTestCase):
                         TLSError,
                         "not a valid bundle symlink",
                     ):
-                        await tls_ensure(self.tls_dir, "localhost")
+                        await tls_ensure(self.tls_dir)
                 finally:
                     os.unlink(self.current)
 
@@ -321,7 +293,7 @@ class TestEnsure(_TLSDirTestCase):
         os.symlink(outside, self.sets_dir)
 
         with self.assertRaisesRegex(TLSError, "not a symbolic link"):
-            await tls_ensure(self.tls_dir, "localhost")
+            await tls_generate(self.tls_dir, "localhost")
 
         self.assertTrue(os.path.islink(self.sets_dir))
         self.assertEqual(os.listdir(outside), ["keep.pem"])
@@ -342,7 +314,7 @@ class TestEnsure(_TLSDirTestCase):
         os.symlink(os.path.join("sets", "planted"), self.current)
 
         with self.assertRaisesRegex(TLSError, "not a symbolic link"):
-            await tls_ensure(self.tls_dir, "localhost")
+            await tls_ensure(self.tls_dir)
 
         self.assertTrue(os.path.islink(self.sets_dir))
         self.assertEqual(
@@ -356,7 +328,7 @@ class TestEnsure(_TLSDirTestCase):
         _write(self.sets_dir, b"not a directory")
 
         with self.assertRaisesRegex(TLSError, "must be a directory"):
-            await tls_ensure(self.tls_dir, "localhost")
+            await tls_generate(self.tls_dir, "localhost")
 
         with open(self.sets_dir, "rb") as file:
             self.assertEqual(file.read(), b"not a directory")
@@ -371,14 +343,14 @@ class TestEnsure(_TLSDirTestCase):
         os.symlink("sets/missing", self.current)
 
         with self.assertRaisesRegex(TLSError, "is missing"):
-            await tls_ensure(self.tls_dir, "localhost")
+            await tls_ensure(self.tls_dir)
 
     async def test_rejects_missing_set_directory(self):
         os.makedirs(self.sets_dir)
         os.symlink("sets/missing", self.current)
 
         with self.assertRaisesRegex(TLSError, "must be a directory"):
-            await tls_ensure(self.tls_dir, "localhost")
+            await tls_ensure(self.tls_dir)
 
         self.assertEqual(os.listdir(self.sets_dir), [])
 
@@ -391,7 +363,7 @@ class TestEnsure(_TLSDirTestCase):
             TLSError,
             "certificate and key are missing or are symbolic links",
         ):
-            await tls_ensure(self.tls_dir, "localhost")
+            await tls_ensure(self.tls_dir)
 
     async def test_rejects_set_directory_symbolic_link(self):
         outside = os.path.join(self.input_dir, "outside")
@@ -405,7 +377,7 @@ class TestEnsure(_TLSDirTestCase):
         os.symlink(os.path.join("sets", "planted"), self.current)
 
         with self.assertRaisesRegex(TLSError, "not a symbolic link"):
-            await tls_ensure(self.tls_dir, "localhost")
+            await tls_ensure(self.tls_dir)
 
         self.assertEqual(
             sorted(os.listdir(outside)),
@@ -415,7 +387,7 @@ class TestEnsure(_TLSDirTestCase):
             self.assertEqual(file.read(), b"keep")
 
     async def test_rejects_certificate_or_key_symbolic_link(self):
-        await tls_ensure(self.tls_dir, "localhost")
+        await tls_generate(self.tls_dir, "localhost")
         set_dir = os.path.join(self.tls_dir, self.current_target())
         outside = os.path.join(self.input_dir, "outside.pem")
         _write(outside, b"keep")
@@ -431,7 +403,7 @@ class TestEnsure(_TLSDirTestCase):
                 os.symlink(outside, path)
                 try:
                     with self.assertRaisesRegex(TLSError, message):
-                        await tls_ensure(self.tls_dir, "localhost")
+                        await tls_ensure(self.tls_dir)
                 finally:
                     os.unlink(path)
                     os.rename(backup, path)
@@ -440,7 +412,7 @@ class TestEnsure(_TLSDirTestCase):
             self.assertEqual(file.read(), b"keep")
 
     async def test_rejects_bundle_without_one_file(self):
-        await tls_ensure(self.tls_dir, "localhost")
+        await tls_generate(self.tls_dir, "localhost")
         set_dir = os.path.join(self.tls_dir, self.current_target())
         cert_path = os.path.join(set_dir, "cert.pem")
         key_path = os.path.join(set_dir, "key.pem")
@@ -450,7 +422,7 @@ class TestEnsure(_TLSDirTestCase):
             TLSError,
             "certificate is missing or is a symbolic link",
         ):
-            await tls_ensure(self.tls_dir, "localhost")
+            await tls_ensure(self.tls_dir)
         os.rename(cert_path + ".bak", cert_path)
 
         os.unlink(key_path)
@@ -458,14 +430,14 @@ class TestEnsure(_TLSDirTestCase):
             TLSError,
             "private key is missing or is a symbolic link",
         ):
-            await tls_ensure(self.tls_dir, "localhost")
+            await tls_ensure(self.tls_dir)
 
     async def test_rejects_invalid_bundle(self):
         key = _key()
         self.write_set(_cert_pem(_cert(_key())), _key_pem(key))
 
         with self.assertRaisesRegex(TLSError, "does not match"):
-            await tls_ensure(self.tls_dir, "localhost")
+            await tls_ensure(self.tls_dir)
 
     async def test_warns_when_certificate_expires_soon(self):
         key = _key()
@@ -476,7 +448,7 @@ class TestEnsure(_TLSDirTestCase):
         )
 
         with patch.object(tls, "log") as log:
-            await tls_ensure(self.tls_dir, "localhost")
+            await tls_ensure(self.tls_dir)
 
         log.warning.assert_called_once_with(
             "msg=tls_certificate_expiring days_remaining=%d",
@@ -505,7 +477,7 @@ class TestEnsure(_TLSDirTestCase):
                 )
                 try:
                     with patch.object(tls, "log") as log:
-                        await tls_ensure(self.tls_dir, "localhost")
+                        await tls_ensure(self.tls_dir)
                 finally:
                     os.unlink(self.current)
 
@@ -520,7 +492,7 @@ class TestEnsure(_TLSDirTestCase):
 
 class TestImport(_TLSDirTestCase):
     async def test_replaces_bundle_and_removes_previous_set(self):
-        await tls_ensure(self.tls_dir, "localhost")
+        await tls_generate(self.tls_dir, "localhost")
         previous = self.current_target()
         key = _key()
         cert = _cert(key, hostnames=["s3.example"])
@@ -611,7 +583,7 @@ class TestImport(_TLSDirTestCase):
                 _key_pem(key),
             ),
         }
-        await tls_ensure(self.tls_dir, "localhost")
+        await tls_generate(self.tls_dir, "localhost")
         previous = self.current_target()
 
         for message, (cert_pem, key_pem) in cases.items():
@@ -636,7 +608,7 @@ class TestImport(_TLSDirTestCase):
             )
 
     async def test_keeps_previous_bundle_when_server_cannot_load_it(self):
-        await tls_ensure(self.tls_dir, "localhost")
+        await tls_generate(self.tls_dir, "localhost")
         previous = self.current_target()
         cert_path, key_path = self.write_input(*_generate_bundle("a.test"))
 
@@ -655,7 +627,7 @@ class TestImport(_TLSDirTestCase):
         )
 
     async def test_keeps_previous_bundle_when_switch_fails(self):
-        await tls_ensure(self.tls_dir, "localhost")
+        await tls_generate(self.tls_dir, "localhost")
         previous = self.current_target()
         cert_path, key_path = self.write_input(*_generate_bundle("a.test"))
         written = []
@@ -681,7 +653,7 @@ class TestImport(_TLSDirTestCase):
         )
 
     async def test_keeps_new_bundle_when_sync_after_switch_fails(self):
-        await tls_ensure(self.tls_dir, "localhost")
+        await tls_generate(self.tls_dir, "localhost")
         cert_path, key_path = self.write_input(*_generate_bundle("a.test"))
         fsync_dir = app_io._fsync_dir
 
@@ -700,7 +672,7 @@ class TestImport(_TLSDirTestCase):
         )
 
     async def test_replaces_stale_temporary_symlink(self):
-        await tls_ensure(self.tls_dir, "localhost")
+        await tls_generate(self.tls_dir, "localhost")
         stale = os.path.join(self.tls_dir, ".current.tmp")
         os.symlink(self.input_dir, stale)
 
@@ -725,8 +697,28 @@ class TestImport(_TLSDirTestCase):
 
 
 class TestGenerate(_TLSDirTestCase):
+
+    async def test_removes_leftovers_of_interrupted_installs(self):
+        await tls_generate(self.tls_dir, "localhost")
+        target = self.current_target()
+        orphan = os.path.join(self.sets_dir, "orphan")
+        os.makedirs(orphan)
+        _write(os.path.join(orphan, "cert.pem"), b"")
+        _write(os.path.join(self.sets_dir, "stray"), b"")
+
+        await tls_generate(self.tls_dir, "other.example")
+
+        self.assertEqual(
+            os.listdir(self.sets_dir),
+            [os.path.basename(self.current_target())],
+        )
+        self.assertNotEqual(
+            os.path.basename(target),
+            os.path.basename(self.current_target()),
+        )
+
     async def test_replaces_bundle_with_new_self_signed_one(self):
-        await tls_ensure(self.tls_dir, "localhost")
+        await tls_generate(self.tls_dir, "localhost")
         previous = self.current_cert()
 
         with patch.object(tls, "log") as log:
@@ -744,7 +736,7 @@ class TestGenerate(_TLSDirTestCase):
         )
 
     async def test_keeps_previous_bundle_when_hostnames_are_invalid(self):
-        await tls_ensure(self.tls_dir, "localhost")
+        await tls_generate(self.tls_dir, "localhost")
         previous = self.current_target()
 
         with self.assertRaisesRegex(TLSError, "invalid TLS hostname"):
@@ -808,7 +800,7 @@ class TestRemoveSetEntry(_TLSDirTestCase):
 
 class TestInfo(_TLSDirTestCase):
     async def test_describes_generated_certificate(self):
-        await tls_ensure(self.tls_dir, "localhost,127.0.0.1")
+        await tls_generate(self.tls_dir, "localhost,127.0.0.1")
         [cert] = self.current_cert()
 
         info = await tls_info(self.tls_dir)
@@ -895,7 +887,7 @@ class TestRunTlsCommand(unittest.IsolatedAsyncioTestCase):
     async def test_dispatches_commands(self):
         code, mocks, _ = await self._run(["ensure"])
         self.assertEqual(code, 0)
-        mocks["tls_ensure"].assert_awaited_once_with("/tls", "h")
+        mocks["tls_ensure"].assert_awaited_once_with("/tls")
 
         code, mocks, _ = await self._run(["generate"])
         self.assertEqual(code, 0)
@@ -923,6 +915,34 @@ class TestRunTlsCommand(unittest.IsolatedAsyncioTestCase):
                     "generate",
                     error,
                 )
+
+    async def test_reports_missing_bundle_with_exit_code_2(self):
+        error = TLSMissingError("TLS certificate bundle is missing")
+        code, _, log = await self._run(
+            ["ensure"],
+            tls_ensure=AsyncMock(side_effect=error),
+        )
+
+        self.assertEqual(code, 2)
+        log.error.assert_called_once_with(
+            "msg=tls_%s_failed error=%s",
+            "ensure",
+            error,
+        )
+
+    async def test_reports_invalid_bundle_with_exit_code_1(self):
+        error = TLSError("private key does not match the certificate")
+        code, _, log = await self._run(
+            ["ensure"],
+            tls_ensure=AsyncMock(side_effect=error),
+        )
+
+        self.assertEqual(code, 1)
+        log.error.assert_called_once_with(
+            "msg=tls_%s_failed error=%s",
+            "ensure",
+            error,
+        )
 
     async def test_rejects_unknown_command(self):
         with patch("sys.stderr"):

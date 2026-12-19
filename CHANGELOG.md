@@ -1,5 +1,10 @@
 # Changelog
 
+## [0.9.5] - 2026-12-19
+- **make install** now chooses the TLS certificate in this order: import **TLS_CERT**/**TLS_KEY** when provided; otherwise keep a valid bundle already on **hidden-tls**; otherwise generate a self-signed certificate only with **FORCE=1**; otherwise fail with a clear error. A damaged or incomplete bundle without an explicit replacement fails regardless of **FORCE**.
+- Checks and validation run before the existing container is removed; **hidden-tls** is not changed while that container is still running.
+- The **ensure** command no longer generates a certificate at container start: it only verifies the current bundle and warns when it is expired or soon expiring. Generation is done by **make install FORCE=1** or by **make tls**.
+
 ## [0.9.4] - 2026-12-19
 - Fixed **make install** ignoring every failure of **docker rm**: only a missing container is ignored now, so a failed removal no longer continues into the TLS import.
 - Fixed **make tls** treating any **docker container inspect** failure as a missing container: only a confirmed absence is allowed, and an unknown state stops the command. The check uses **container inspect** so a same-named image is never inspected by mistake.

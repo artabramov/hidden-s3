@@ -49,6 +49,13 @@ define tls_validate
 	$(TLS_IMPORT_DIR)/cert.pem $(TLS_IMPORT_DIR)/key.pem
 endef
 
+# Verifies the current bundle on hidden-tls without changing it.
+define tls_ensure
+	docker run --rm \
+	-v hidden-tls:$(INSTALL_TLS):ro \
+	hidden-s3 tls ensure
+endef
+
 # Runs a TLS command against the hidden-tls volume. With TLS_CERT and
 # TLS_KEY set, imports that pair; otherwise runs the command in $(1).
 define tls_run
@@ -95,16 +102,40 @@ install:
 
 	docker build -t hidden-s3 .
 
-	$(if $(TLS_CERT),$(tls_validate))
-
-	@if ! out=$$(docker rm -f hidden-s3 2>&1); then \
+	@set -e; \
+	tls_action=; \
+	if [ -n "$(TLS_CERT)" ]; then \
+		$(tls_validate); \
+		tls_action=import; \
+	else \
+		set +e; \
+		$(tls_ensure); \
+		tls_rc=$$?; \
+		set -e; \
+		if [ $$tls_rc -eq 0 ]; then \
+			tls_action=; \
+		elif [ $$tls_rc -eq 2 ]; then \
+			if [ "$(FORCE)" != "1" ]; then \
+				echo "error: TLS certificate bundle is missing on hidden-tls." >&2; \
+				echo "Provide TLS_CERT and TLS_KEY, or retry with FORCE=1 to generate a self-signed certificate." >&2; \
+				exit 1; \
+			fi; \
+			tls_action=generate; \
+		else \
+			exit $$tls_rc; \
+		fi; \
+	fi; \
+	if ! out=$$(docker rm -f hidden-s3 2>&1); then \
 		echo "$$out" | grep -qi 'No such container' || { \
 			echo "$$out" >&2; \
 			exit 1; \
 		}; \
+	fi; \
+	if [ "$$tls_action" = import ]; then \
+		$(tls_run); \
+	elif [ "$$tls_action" = generate ]; then \
+		$(call tls_run,generate); \
 	fi
-
-	$(if $(TLS_CERT),$(tls_run))
 
 	docker run -dit \
 	--init \

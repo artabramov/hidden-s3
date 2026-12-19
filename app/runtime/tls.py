@@ -60,24 +60,23 @@ class TLSError(Exception):
     """Raised when a TLS certificate bundle is missing or unusable."""
 
 
-async def tls_ensure(tls_dir: str, hostnames: str) -> None:
+class TLSMissingError(TLSError):
+    """Raised when the TLS certificate bundle is missing."""
+
+
+async def tls_ensure(tls_dir: str) -> None:
     """
-    Ensure the TLS directory holds a usable certificate bundle. A new
-    self-signed bundle is generated only when neither the certificate
-    nor the key exists. A partial or invalid bundle raises TLSError.
-    An expired, not yet valid, or soon expiring certificate is only
+    Verify that the TLS directory holds a usable certificate bundle.
+    Do not generate or replace certificates. A missing bundle raises
+    TLSMissingError. A partial or invalid bundle raises TLSError. An
+    expired, not yet valid, or soon expiring certificate is only
     logged as a warning.
     """
     current = os.path.join(tls_dir, TLS_CURRENT_DIRNAME)
-
     if not await islink(current) and not await exists(current):
-        cert = await _install(tls_dir, *_generate_bundle(hostnames))
-        log.info("msg=tls_generated fingerprint=%s", _fingerprint(cert))
-        return
+        raise TLSMissingError("TLS certificate bundle is missing")
 
     cert_path, key_path = await _resolve_current(tls_dir)
-    await _remove_orphans(tls_dir, await _get_current_set_name(tls_dir))
-
     certs, _ = _load_bundle(
         await _read_file(cert_path),
         await _read_file(key_path),
@@ -155,14 +154,14 @@ async def tls_info(tls_dir: str) -> dict:
 async def run_tls_command(argv: list[str]) -> int:
     """
     Run a TLS management command from the command line and return the
-    process exit code. Failures are logged and reported with exit
-    code 1.
+    process exit code: 0 on success, 1 on failure, and 2 when ensure
+    finds that the certificate bundle is missing.
     """
     parser = argparse.ArgumentParser(prog="python3 -m app.runtime.tls")
     commands = parser.add_subparsers(dest="command", required=True)
     commands.add_parser(
         "ensure",
-        help="generate a self-signed bundle if none exists",
+        help="verify the current bundle without changing it",
     )
     commands.add_parser(
         "generate",
@@ -179,13 +178,15 @@ async def run_tls_command(argv: list[str]) -> int:
     config = get_config()
     try:
         if args.command == "ensure":
-            await tls_ensure(config.INSTALL_TLS, config.TLS_HOSTS)
+            await tls_ensure(config.INSTALL_TLS)
         elif args.command == "generate":
             await tls_generate(config.INSTALL_TLS, config.TLS_HOSTS)
         else:
             await tls_import(config.INSTALL_TLS, args.cert, args.key)
     except (TLSError, OSError) as error:
         log.error("msg=tls_%s_failed error=%s", args.command, error)
+        if isinstance(error, TLSMissingError):
+            return 2
         return 1
 
     return 0
