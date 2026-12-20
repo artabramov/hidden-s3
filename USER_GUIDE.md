@@ -15,7 +15,7 @@
 
 ### Configuration
 
-- [Configuration file](#configuration-file)
+- [Dotenv file](#dotenv-file)
 - [Filesystem paths](#filesystem-paths)
 - [Network interfaces](#network-interfaces)
 - [TLS settings](#tls-settings)
@@ -47,12 +47,12 @@
 
 ### Maintenance
 
-- Starting and stopping the container
-- Managing TLS certificates
-- Monitoring storage health
-- Viewing logs
-- Upgrading
-- Uninstallation
+- [Starting and stopping the container](#starting-and-stopping-the-container)
+- [Managing TLS certificates](#managing-tls-certificates)
+- [Monitoring storage health](#monitoring-storage-health)
+- [Viewing logs](#viewing-logs)
+- [Upgrading](#upgrading)
+- [Uninstallation](#uninstallation)
 
 ### Backup and recovery
 
@@ -252,7 +252,7 @@ TARGET      PROPAGATION
 For more information, see the
 [Docker documentation](https://docs.docker.com/engine/storage/bind-mounts/#configure-bind-propagation).
 
-## Configuration file
+## Dotenv file
 
 All user-configurable settings are stored in a single `.env` file
 located in the project root. This file is used by both the installation
@@ -1629,31 +1629,426 @@ credentials, even if the same master password is used.
 
 See [Storage initialization](#storage-initialization) for details.
 
+## Starting and stopping the container
 
+The application container can be started and stopped independently
+of the encrypted storage. Both operations preserve the application
+configuration, stored data, and credentials.
 
+To stop the container, run the following command from the project
+root:
 
+```sh
+make stop
+```
 
+This command stops the application and makes all external interfaces
+unavailable, including the management API, S3 API, and WebGUI.
 
+To start the container again, run:
 
+```sh
+make start
+```
 
+The application loads its configuration, verifies the TLS certificate
+and private key, and starts the watchdog and management API.
 
+Starting the container does not automatically unlock the encrypted
+storage. Even if the storage was mounted before the container was
+stopped, the master password must be provided again to restore access.
 
+Both commands are equivalent to the following Docker commands, which
+can be executed from any directory on the host:
 
+```sh
+docker stop hidden-s3
+docker start hidden-s3
+```
 
+To restart the container in a single operation, run:
 
+```sh
+docker restart hidden-s3
+```
 
+During installation, the container is configured with the Docker
+restart policy `unless-stopped`. This allows Docker to restart the
+container automatically after an unexpected termination or a host
+reboot, unless it was explicitly stopped by the user.
 
+Regardless of how the container is started, the encrypted storage
+remains locked until it is mounted manually.
 
+> [!IMPORTANT]
+> Before stopping or restarting the container, complete all active
+> data transfers and unmount the encrypted filesystem. Stopping the
+> container does not initiate the regular storage unmount procedure
+> and may interrupt ongoing write operations.
 
+See [Mounting and unmounting](#mounting-and-unmounting) for
+instructions on restoring access to the storage.
 
+## Managing TLS certificates
 
+The management API, S3 API, and WebGUI share a single TLS certificate
+and private key stored in the `hidden-tls` Docker volume.
 
+The certificate and private key are independent of the encrypted
+filesystem and application secrets. Replacing them does not affect
+stored data, the master password, or S3 credentials.
 
+The application supports both self-signed certificates and certificates
+issued by external certificate authorities (CAs).
 
+To check the status of the installed certificate, open the management
+API and select the following endpoint:
 
+```text
+GET /api/v1/gocryptfs/health
+```
 
+The response contains three fields related to the TLS certificate.
 
+| Field | Description |
+| --- | --- |
+| `is_tls_self_signed` | Indicates whether the certificate is self-signed |
+| `tls_days_remaining` | Number of whole days remaining until the certificate expires |
+| `tls_fingerprint` | SHA-256 fingerprint of the server certificate |
 
+A certificate fingerprint is a unique identifier calculated from
+the contents of the certificate. It can be used to verify that the
+expected certificate is installed or to confirm that a replacement
+was successful.
+
+At container startup, the application checks the certificate's
+validity period and logs a warning if the certificate has expired,
+is not yet valid, or expires in fewer than 30 days.
+
+An expired certificate does not prevent the application from
+starting. However, clients performing certificate validation may
+refuse to establish a connection.
+
+The application does not renew certificates automatically.
+
+Before replacing a certificate, complete all active data transfers,
+unmount the encrypted filesystem, and stop the container.
+
+```sh
+make stop
+```
+
+To install a new certificate issued by a certificate authority,
+provide the paths to the certificate chain and its corresponding
+private key.
+
+```sh
+make tls \
+    TLS_CERT=/etc/letsencrypt/live/storage.example.com/fullchain.pem \
+    TLS_KEY=/etc/letsencrypt/live/storage.example.com/privkey.pem
+```
+
+Both files must be in PEM format. The private key must be unencrypted
+and must match the server certificate. The server certificate must
+be within its validity period.
+
+The application validates the supplied files before replacing the
+existing certificate and private key. If validation fails, the
+previously installed credentials remain intact.
+
+The certificate and private key are imported into the Docker volume.
+Subsequent changes to the original files on the host are not reflected
+inside the container.
+
+If you use an automated certificate renewal service such as Certbot,
+repeat the import procedure after each renewal.
+
+To generate a new self-signed certificate instead, run the following
+command without additional parameters:
+
+```sh
+make tls
+```
+
+The application generates a new private key and a self-signed
+certificate valid for 730 days. The DNS names and IP addresses
+included in the certificate are determined by the `TLS_HOSTS`
+parameter in the configuration bundled into the Docker image.
+
+If you need to change these names or addresses, update the original
+`.env` file and rebuild the Docker image before generating the
+certificate.
+
+```sh
+docker build -t hidden-s3 .
+```
+
+> [!IMPORTANT]
+> Running `make tls` without parameters replaces the existing
+> certificate and private key with a newly generated self-signed
+> pair, regardless of how the previous certificate was issued.
+> Clients that explicitly trusted the previous certificate will
+> need to trust the new one.
+
+Once the certificate has been replaced successfully, start the
+container:
+
+```sh
+make start
+```
+
+Use the health endpoint to verify the new certificate fingerprint
+and expiration period.
+
+Finally, mount the encrypted storage to restore access to the
+S3 API and WebGUI.
+
+See [TLS settings](#tls-settings) for information about configuring
+hostnames and IP addresses for self-signed certificates.
+
+## Monitoring storage health
+
+The management API provides a health endpoint that reports the
+current state of the encrypted filesystem, S3 gateway, watchdog,
+and TLS certificate.
+
+The endpoint is available regardless of whether the storage is
+initialized or mounted and does not require the `master password`.
+
+To retrieve the current storage state, use the following endpoint:
+
+```text
+GET /api/v1/gocryptfs/health
+```
+
+With the default configuration, the endpoint is available at
+[https://localhost:8081/api/v1/gocryptfs/health](https://localhost:8081/api/v1/gocryptfs/health).
+
+The response contains the following fields:
+
+| Field | Description |
+| --- | --- |
+| `is_cipherdir_created` | Whether the encrypted filesystem appears to be initialized. |
+| `is_cipherdir_mounted` | Whether the decrypted filesystem is currently mounted. |
+| `is_versity_created` | Whether both encrypted S3 root credential files exist, are readable, and contain non-empty values. |
+| `is_versity_running` | Whether the `VersityGW` process is running. |
+| `is_watchdog_alive` | Whether the watchdog has updated its heartbeat within the configured time interval. |
+| `is_tls_self_signed` | Whether the TLS certificate is self-signed. |
+| `tls_days_remaining` | Number of whole days remaining until the TLS certificate expires. Negative values indicate an expired certificate. |
+| `tls_fingerprint` | SHA-256 fingerprint of the TLS certificate. |
+| `unix_timestamp` | Current Unix timestamp in seconds. |
+| `timezone_name` | Local time zone of the application. |
+
+If the TLS certificate cannot be read, all three TLS-related fields
+return `null`.
+
+The expected values depend on the current storage state.
+
+| Field | Uninitialized | Unmounted | Mounted |
+| --- | --- | --- | --- |
+| `is_cipherdir_created` | `false` | `true` | `true` |
+| `is_cipherdir_mounted` | `false` | `false` | `true` |
+| `is_versity_created` | `false` | `true` | `true` |
+| `is_versity_running` | `false` | `false` | `true` |
+| `is_watchdog_alive` | `true` | `true` | `true` |
+
+Immediately after the container starts, `is_watchdog_alive` may
+temporarily return `false` until the watchdog completes its first
+heartbeat. With the default configuration, this takes approximately
+60 seconds.
+
+The health endpoint can be polled periodically by external monitoring
+systems to detect unexpected changes in storage state, watchdog
+failures, and approaching TLS certificate expiration.
+
+> [!NOTE]
+> An HTTP `200 OK` response indicates that the management API
+> successfully retrieved the current storage state. Monitoring
+> systems should evaluate the individual response fields to determine
+> whether the application is operating as expected.
+
+## Viewing logs
+
+The application writes log messages to the standard output of the
+container. Docker collects these messages and makes them available
+through the `docker logs` command.
+
+To display all available log entries, run the following command
+on the host:
+
+```sh
+docker logs hidden-s3
+```
+
+To display the last 100 log entries:
+
+```sh
+docker logs --tail 100 hidden-s3
+```
+
+To display log entries from the last 30 minutes:
+
+```sh
+docker logs --since 30m hidden-s3
+```
+
+To monitor application activity in real time:
+
+```sh
+docker logs --follow hidden-s3
+```
+
+Press `Ctrl+C` to stop monitoring. The container will continue
+running.
+
+Log entries can also be filtered using standard Linux command-line
+utilities. For example, to display warnings, errors, and critical
+messages:
+
+```sh
+docker logs hidden-s3 2>&1 | grep -E 'WARNING|ERROR|CRITICAL'
+```
+
+To display messages related to watchdog activity:
+
+```sh
+docker logs hidden-s3 2>&1 | grep watchdog
+```
+
+Each management API request is assigned a request identifier
+(`request_uuid`). This identifier is included in log entries
+generated during request processing and returned to the client
+in the `X-Request-ID` response header.
+
+To retrieve all log entries associated with a specific request,
+replace `<request_uuid>` with the corresponding identifier:
+
+```sh
+docker logs hidden-s3 2>&1 | grep 'request_uuid=<request_uuid>'
+```
+
+Log entries generated outside the context of a management API
+request use `request_uuid=-`.
+
+For information about configuring the logging level and message
+format, see [Logging settings](#logging-settings).
+
+> [!NOTE]
+> With the default Docker logging configuration, logs are removed
+> when the container is deleted. If you need to retain logs across
+> container replacements, configure an external logging driver or
+> export the logs before reinstalling the application.
+
+## Upgrading
+
+The application can be upgraded by rebuilding the Docker image
+and replacing the existing container with a new one. All persistent
+data, including S3 objects, IAM data, application secrets, and TLS
+credentials, is stored outside the container and preserved during
+the upgrade.
+
+Before upgrading, complete all active uploads and downloads,
+unmount the encrypted storage, and stop the container:
+
+```sh
+make stop
+```
+
+Create a backup of the existing storage and save a copy of your
+current `.env` file. For backup instructions, see
+[Backing up storage](#backing-up-storage).
+
+Download the new version of the application as described in
+[Downloading the source code](#downloading-the-source-code).
+
+Compare the `.env` file included in the new version with your
+existing configuration. Transfer your custom settings to the new
+file, taking into account any parameters that have been added,
+renamed, or removed.
+
+Make sure that the `VOLUME_SECRETS` parameter points to the existing
+secrets directory and that the external storage containing the
+application secrets is mounted and accessible.
+
+From the project root of the new version, run:
+
+```sh
+make install
+```
+
+If you are using a local directory for application secrets, run:
+
+```sh
+make install FORCE=1
+```
+
+The installation process builds a new Docker image, removes the
+existing container, and starts a new one using the existing storage
+volumes. The TLS certificate and private key are reused automatically.
+
+Once the upgrade is complete, follow the instructions in
+[Verifying the installation](#verifying-the-installation) and mount
+the encrypted storage using your existing `master password`.
+
+Storage initialization is not required.
+
+> [!IMPORTANT]
+> Any changes made directly inside the existing container, including
+> changes to `/etc/hidden/.env`, will be lost when the container
+> is replaced. Transfer these changes to the new version before
+> running `make install`.
+
+## Uninstallation
+
+Uninstalling the application removes the Docker container while
+preserving all persistent data, application secrets, and TLS
+credentials.
+
+Before uninstalling, complete all active uploads and downloads
+and unmount the encrypted storage.
+
+To uninstall the application, run the following command from the
+project root:
+
+```sh
+make uninstall
+```
+
+The command stops and removes the Docker container. The following
+resources remain on the host:
+
+| Resource | Contents |
+| --- | --- |
+| `hidden-s3` Docker image | Application and its dependencies |
+| `hidden-cipherdir` Docker volume | Encrypted S3 objects and IAM data |
+| `hidden-tls` Docker volume | TLS certificate chain and private key |
+| `/mnt/hidden/secrets` | Encrypted application secrets |
+
+The project directory and its configuration files are also preserved.
+
+To remove the Docker image, run:
+
+```sh
+docker image rm hidden-s3
+```
+
+The application can be reinstalled at any time using the existing
+storage volumes, application secrets, and `master password`.
+
+If you no longer need the stored data, you can permanently remove
+both Docker volumes:
+
+```sh
+docker volume rm hidden-cipherdir hidden-tls
+```
+
+Application secrets must be removed separately from their storage
+location.
+
+> [!WARNING]
+> Removing the `hidden-cipherdir` volume permanently deletes all
+> stored objects and IAM data. Make sure you have a complete backup
+> before removing this volume.
 
 ## How to enable TLS for S3 and WebGUI
 
