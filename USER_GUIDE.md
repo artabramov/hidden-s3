@@ -28,20 +28,21 @@
 
 ### Installation
 
+- [Downloading the source code](#downloading-the-source-code)
 - [Quick installation](#quick-installation)
 - [Custom installation](#custom-installation)
-- Verifying the installation
-- Storage initialization
+- [Verifying the installation](#verifying-the-installation)
+- [Storage initialization](#storage-initialization)
 
 ### Storage management
 
-- Mounting and unmounting
-- Accessing storage
-- Managing users and permissions
+- [Mounting and unmounting](#mounting-and-unmounting)
+- [Accessing storage](#accessing-storage)
 - Changing the master password
 - Revealing storage credentials
 - Resetting storage
 - Automatic unmounting
+- [S3 operations](#s3-operations)
 
 ### Maintenance
 
@@ -719,6 +720,46 @@ handler does not reverse an already completed storage operation.
 See [Creating an extension](#creating-an-extension) for instructions
 on developing custom extensions and registering event handlers.
 
+## Downloading the source code
+
+The source code, configuration file, and installation scripts are
+available in the [GitHub repository](https://github.com/artabramov/hidden-s3).
+
+If Git is installed on the host, clone the repository using the
+following command:
+
+```sh
+git clone https://github.com/artabramov/hidden-s3.git
+```
+
+Navigate to the project directory:
+
+```sh
+cd hidden-s3
+```
+
+Alternatively, download the source code as a ZIP archive using
+the `Code` → `Download ZIP` option on GitHub. Extract the archive
+and navigate to the extracted project directory.
+
+When using a ZIP archive, make sure that the container entrypoint
+script has execution permissions:
+
+```sh
+chmod +x entrypoint.sh
+```
+
+The project directory contains the `Makefile`, `Dockerfile`, `.env`
+configuration file, application source code, and documentation.
+
+All subsequent installation and maintenance commands in this guide
+are executed from the project root unless otherwise specified.
+
+> [!TIP]
+> Cloning the repository with Git simplifies future upgrades by
+> allowing you to download changes without manually replacing
+> the project files.
+
 ## Quick installation
 
 The quickest way to get started is to use the default configuration,
@@ -959,6 +1000,365 @@ must be replaced explicitly.
 
 Once installation is complete, proceed to
 [Verifying the installation](#verifying-the-installation).
+
+## Verifying the installation
+
+After installation, verify that the Docker container is running,
+the management API is accessible, and the watchdog is active.
+
+To check the container status, run the following command on the host:
+
+```sh
+docker ps --filter name=hidden-s3
+```
+
+The output should contain a container named `hidden-s3` with a
+status of `Up`, followed by the time elapsed since it started.
+
+If the container is missing from the list or repeatedly restarting,
+check its logs for startup errors.
+
+```sh
+docker logs hidden-s3
+```
+
+Next, open the management API in your browser:
+
+[https://localhost:8081/docs](https://localhost:8081/docs)
+
+If you installed the application on a remote server, replace
+`localhost` with the corresponding hostname or IP address.
+
+The browser should display the interactive API documentation
+provided by Swagger UI.
+
+To check the application status, select the following endpoint:
+
+```text
+GET /api/v1/gocryptfs/health
+```
+
+Click `Try it out` and then `Execute`. This operation does not
+require authentication.
+
+The server should return `200 OK` with a JSON response containing
+information about the encrypted filesystem, S3 gateway, watchdog,
+and TLS certificate.
+
+For a new installation, before storage initialization, the following
+values are expected:
+
+| Field                  | Expected value | Description                                       |
+|------------------------|----------------|---------------------------------------------------|
+| `is_cipherdir_created` | `false`        | The encrypted filesystem has not been initialized |
+| `is_cipherdir_mounted` | `false`        | The encrypted filesystem is not mounted           |
+| `is_versity_created`   | `false`        | S3 root credentials have not been generated       |
+| `is_versity_running`   | `false`        | The S3 gateway is not running                     |
+| `is_watchdog_alive`    | `true`         | The watchdog has recently performed a check       |
+
+> [!NOTE]
+> The watchdog performs its first check after the interval specified
+> by `WATCHDOG_INTERVAL_SECONDS`. With the default configuration,
+> `is_watchdog_alive` may remain `false` during the first 60 seconds
+> after installation. Wait for the first check and repeat the request.
+
+The response also contains the following information about the
+installed TLS certificate:
+
+| Field                | Description                                                  |
+|----------------------|--------------------------------------------------------------|
+| `is_tls_self_signed` | Indicates whether the certificate is self-signed             |
+| `tls_days_remaining` | Number of whole days remaining until the certificate expires |
+| `tls_fingerprint`    | SHA-256 fingerprint of the server certificate                |
+
+If you performed a [quick installation](#quick-installation) on a
+new system, `is_tls_self_signed` should be `true` and the remaining
+validity period should be approximately 730 days.
+
+If you supplied your own certificate, verify that its fingerprint
+and remaining validity period match those of the original certificate.
+
+At this stage, the S3 API and WebGUI are not yet available. Both
+interfaces will become available once the encrypted filesystem has
+been initialized and mounted.
+
+If all checks are successful, proceed to
+[Storage initialization](#storage-initialization).
+
+## Storage initialization
+
+Storage initialization is a one-time operation that prepares the
+encrypted filesystem, generates the S3 root credentials, and allows
+you to set the master password.
+
+Initialization is required only when creating a new storage instance.
+Reinstalling the application, upgrading it, or restarting the container
+does not require reinitialization as long as the existing data and
+application secrets are preserved.
+
+Before proceeding, make sure that the storage intended for application
+secrets is connected and accessible.
+
+Open the management API in your browser:
+
+[https://localhost:8081/docs](https://localhost:8081/docs)
+
+Select the following endpoint:
+
+```text
+POST /api/v1/gocryptfs/init
+```
+
+Click `Try it out` and enter a master password of your choice.
+
+The master password must meet the following requirements:
+
+- Be between 16 and 1024 characters long.
+- Contain at least one lowercase letter.
+- Contain at least one uppercase letter.
+- Contain at least one digit.
+
+The request body should have the following structure:
+
+```json
+{
+    "master_password": "YourMasterPassword123"
+}
+```
+
+Replace the example password with your own and click `Execute`.
+
+During initialization, the application performs the following
+operations:
+
+1. Generates a random 80-character `gocryptfs` passphrase.
+2. Encrypts the passphrase using the master password and stores
+   it on the `secrets` volume.
+3. Initializes the encrypted filesystem on the `cipherdir` volume
+   using the generated passphrase.
+4. Generates the S3 root access key and secret key.
+5. Encrypts both keys using the `gocryptfs` passphrase and stores
+   them on the `secrets` volume.
+
+If initialization succeeds, the server returns `200 OK` with the
+generated S3 root credentials.
+
+```json
+{
+    "access_key": "generated-access-key",
+    "secret_key": "generated-secret-key"
+}
+```
+
+Save both values in a secure location. You will need them to sign
+in to the WebGUI or connect an S3-compatible client.
+
+The master password, the `gocryptfs` passphrase, and the S3 root
+credentials serve different purposes.
+
+| Credential             | Purpose                                                                                 |
+|------------------------|-----------------------------------------------------------------------------------------|
+| Master password        | Authorizes storage management operations and decrypts the stored `gocryptfs` passphrase |
+| `gocryptfs` passphrase | Unlocks the encrypted filesystem and decrypts the S3 root credentials                   |
+| S3 root credentials    | Provide administrative access to the S3 API and WebGUI                                  |
+
+The application does not store the master password. The `gocryptfs`
+passphrase and S3 root credentials are stored only in encrypted form.
+
+> [!IMPORTANT]
+> Before storing any sensitive data, retrieve the `gocryptfs`
+> passphrase as described in [Revealing storage credentials](#revealing-storage-credentials)
+> and save it separately in a secure location. This passphrase allows
+> you to recover your data independently of the application, even if
+> the master password or the `secrets` volume is lost.
+
+To verify that initialization was successful, use the following
+endpoint:
+
+```text
+GET /api/v1/gocryptfs/health
+```
+
+The following values are expected:
+
+| Field                  | Expected value |
+|------------------------|----------------|
+| `is_cipherdir_created` | `true`         |
+| `is_cipherdir_mounted` | `false`        |
+| `is_versity_created`   | `true`         |
+| `is_versity_running`   | `false`        |
+
+The encrypted filesystem is now initialized but remains locked.
+The S3 API and WebGUI will become available only after the storage
+is mounted.
+
+Proceed to [Mounting and unmounting](#mounting-and-unmounting)
+to unlock the storage.
+
+## Mounting and unmounting
+
+Mounting and unmounting control the availability of the encrypted
+storage. The application container can remain running regardless of
+whether the storage is mounted.
+
+When the storage is mounted, `gocryptfs` provides a decrypted view
+of the encrypted filesystem inside the container. The application
+then starts the S3 gateway, making the stored data accessible through
+the S3 API and WebGUI.
+
+Encryption and decryption occur transparently as files are written
+and read. Mounting does not require decrypting the entire storage,
+and unmounting does not require encrypting it again.
+
+Both operations require the `secrets` volume to be available and
+the master password to be provided.
+
+Open the management API in your browser:
+
+[https://localhost:8081/docs](https://localhost:8081/docs)
+
+To mount the storage, select the following endpoint:
+
+```text
+POST /api/v1/gocryptfs/mount
+```
+
+Click `Try it out` and enter the master password specified during
+[storage initialization](#storage-initialization).
+
+```json
+{
+    "master_password": "your-master-password"
+}
+```
+
+Click `Execute`. If the operation succeeds, the server returns
+`204 No Content`, and the S3 API and WebGUI become available.
+
+To unmount the storage, select the following endpoint:
+
+```text
+POST /api/v1/gocryptfs/unmount
+```
+
+Provide the same master password and click `Execute`.
+
+The application verifies the master password, attempts to stop the
+S3 gateway, and unmounts the decrypted filesystem. A successful
+operation returns `204 No Content`.
+
+The management API remains available, allowing you to mount the
+storage again without restarting the container.
+
+> [!IMPORTANT]
+> Complete all active uploads and downloads before unmounting the
+> storage. Unmounting can interrupt ongoing S3 requests and leave
+> write operations incomplete.
+
+To verify the current storage state, use the following endpoint:
+
+```text
+GET /api/v1/gocryptfs/health
+```
+
+The following fields indicate whether the encrypted filesystem
+is mounted and the S3 gateway is running.
+
+| Field | Mounted | Unmounted |
+| --- | --- | --- |
+| `is_cipherdir_mounted` | `true` | `false` |
+| `is_versity_running` | `true` | `false` |
+
+The storage can also be unmounted automatically by the watchdog.
+See [Automatic unmounting](#automatic-unmounting) for details.
+
+## Accessing storage
+
+Once the encrypted filesystem is mounted, the storage becomes
+accessible through the WebGUI and the S3 API. Both interfaces
+provide access to the same buckets and objects and use the same
+authentication credentials.
+
+To access the storage through a web browser, open the following
+address:
+
+[https://localhost:8080](https://localhost:8080)
+
+If the application is running on a remote server, replace `localhost`
+with the corresponding hostname or IP address.
+
+Enter the access key and secret key obtained during
+[storage initialization](#storage-initialization) to sign in to
+the WebGUI.
+
+The WebGUI provides a graphical interface for creating buckets,
+uploading and downloading objects, browsing stored data, and
+managing access permissions.
+
+Alternatively, you can access the storage using an S3-compatible
+client, command-line utility, backup application, or software
+development kit (SDK).
+
+To establish a connection, use the following settings:
+
+| Parameter | Value |
+| --- | --- |
+| Protocol | `HTTPS` |
+| Endpoint | `https://localhost:9000` |
+| Access key | Your S3 access key |
+| Secret key | Your S3 secret key |
+| Addressing style | Path-style |
+
+Depending on the client, the endpoint may need to be specified
+as separate hostname, port, and protocol settings.
+
+Path-style addressing places the bucket name in the URL path.
+For example, an object named `document.pdf` stored in a bucket
+named `documents` has the following address:
+
+```text
+https://localhost:9000/documents/document.pdf
+```
+
+If you are using a self-signed TLS certificate, you may need to
+configure your S3 client to trust it before establishing a connection.
+
+The master password is not required to access buckets and objects.
+It is used exclusively for storage management operations. Access
+to the mounted storage is controlled independently by the S3 gateway
+using its own credentials and access policies.
+
+Unmounting the encrypted filesystem makes both the S3 API and
+WebGUI unavailable. Mounting it again restores access without
+requiring changes to existing client configurations.
+
+> [!IMPORTANT]
+> The S3 root credentials provide unrestricted administrative access
+> to the storage. For everyday use, create separate user accounts
+> with permissions appropriate to their tasks.
+
+See [Managing users and permissions](#managing-users-and-permissions)
+for instructions on creating additional accounts and restricting
+access to individual buckets and objects.
+
+
+
+
+
+
+
+
+
+
+
+
+## S3 operations
+
+All S3 operations, including bucket and object management, user
+administration, and access control, are handled by `VersityGW`.
+
+For detailed instructions, see the official
+[VersityGW documentation](https://github.com/versity/versitygw/wiki).
 
 ## How to enable TLS for S3 and WebGUI
 
