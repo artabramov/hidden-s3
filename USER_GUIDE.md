@@ -31,18 +31,19 @@
 - [Downloading the source code](#downloading-the-source-code)
 - [Quick installation](#quick-installation)
 - [Custom installation](#custom-installation)
+- [Installation from Docker Hub](#installation-from-docker-hub)
 - [Verifying the installation](#verifying-the-installation)
 - [Storage initialization](#storage-initialization)
 
 ### Storage management
 
 - [Mounting and unmounting](#mounting-and-unmounting)
+- [Automatic unmounting](#resetting-storage)
 - [Accessing storage](#accessing-storage)
-- Changing the master password
-- Revealing storage credentials
-- Resetting storage
-- Automatic unmounting
+- [Changing the master password](#changing-the-master-password)
+- [Revealing storage credentials](#revealing-storage-credentials)
 - [S3 operations](#s3-operations)
+- [Resetting storage](#resetting-storage)
 
 ### Maintenance
 
@@ -1001,6 +1002,14 @@ must be replaced explicitly.
 Once installation is complete, proceed to
 [Verifying the installation](#verifying-the-installation).
 
+## Installation from Docker Hub
+
+A prebuilt Docker image is available on
+[Docker Hub](https://hub.docker.com/r/artabramov/hidden-s3).
+
+Using a prebuilt image allows you to deploy the application without
+downloading the source code or building the image locally.
+
 ## Verifying the installation
 
 After installation, verify that the Docker container is running,
@@ -1272,6 +1281,67 @@ is mounted and the S3 gateway is running.
 The storage can also be unmounted automatically by the watchdog.
 See [Automatic unmounting](#automatic-unmounting) for details.
 
+## Automatic unmounting
+
+In addition to manual unmounting through the management API, the
+application provides a mechanism for automatically locking the
+storage when certain runtime conditions are no longer met.
+
+This mechanism is implemented by a watchdog that runs independently
+of the management API inside the same container.
+
+While the encrypted filesystem is mounted, the watchdog periodically
+checks whether:
+
+- The management API process is running.
+- The file containing the encrypted `gocryptfs` passphrase exists
+  and is not empty.
+
+If either condition is no longer met, the watchdog initiates an
+emergency unmount without requiring the master password or any
+interaction with the management API.
+
+The watchdog first attempts to stop the S3 gateway. It then unmounts
+the decrypted filesystem, even if the attempt to stop the gateway
+was unsuccessful.
+
+If the encrypted filesystem is already unmounted, the watchdog
+checks whether the S3 gateway is still running and attempts to
+stop it if necessary.
+
+This mechanism allows you to lock the storage by unmounting the
+external device containing application secrets from the host.
+
+For example, if application secrets are stored on a USB drive
+mounted at the default location, run the following command on
+the host:
+
+```sh
+sudo umount /mnt/hidden/secrets
+```
+
+Through [shared mount propagation](#shared-mount-propagation),
+the encrypted passphrase becomes unavailable inside the container.
+The watchdog detects its absence during the next check and
+initiates an emergency unmount.
+
+By default, the watchdog runs approximately once a minute. The
+interval can be adjusted as described in
+[Watchdog settings](#watchdog-settings).
+
+> [!WARNING]
+> Emergency unmounting prioritizes data confidentiality over
+> availability. Active transfers may be interrupted, and processes
+> holding open file descriptors may temporarily retain access to
+> decrypted data after the filesystem has been detached.
+
+Reconnecting the external storage containing application secrets
+does not automatically unlock the encrypted filesystem. Access
+must be restored manually by providing the master password through
+the management API.
+
+See [Mounting and unmounting](#mounting-and-unmounting) for details.
+
 ## Accessing storage
 
 Once the encrypted filesystem is mounted, the storage becomes
@@ -1341,16 +1411,134 @@ See [Managing users and permissions](#managing-users-and-permissions)
 for instructions on creating additional accounts and restricting
 access to individual buckets and objects.
 
+## Changing the master password
 
+The master password can be changed at any time after storage
+initialization, regardless of whether the encrypted filesystem
+is mounted.
 
+Changing the master password requires the `secrets` volume to be
+available and the current master password to be provided.
 
+Open the management API in your browser:
 
+[https://localhost:8081/docs](https://localhost:8081/docs)
 
+Select the following endpoint:
 
+```text
+POST /api/v1/gocryptfs/rotate
+```
 
+Click `Try it out` and enter the current and new master passwords.
 
+```json
+{
+    "current_master_password": "YourCurrentPassword123",
+    "changed_master_password": "YourNewPassword456"
+}
+```
 
+The new master password must meet the same requirements as those
+specified during [storage initialization](#storage-initialization).
 
+Replace the example passwords with your own and click `Execute`.
+
+The application decrypts the stored `gocryptfs` passphrase using
+the current master password, encrypts it again using the new master
+password, and replaces the encrypted passphrase on the `secrets`
+volume.
+
+If the operation succeeds, the server returns `204 No Content`.
+The new master password takes effect immediately.
+
+Since the `gocryptfs` passphrase itself remains unchanged, the
+operation does not require re-encryption of the stored data.
+Its duration is independent of the amount of data in the storage.
+
+Changing the master password also leaves the S3 credentials, user
+accounts, and access permissions unchanged. If the storage is
+mounted, it remains accessible without interrupting active S3
+operations.
+
+If you maintain a backup of the `secrets` volume, update it after
+changing the master password.
+
+> [!IMPORTANT]
+> Previously saved copies of the encrypted `gocryptfs` passphrase
+> can still be decrypted using the corresponding previous master
+> password. Anyone who has already obtained the decrypted passphrase
+> retains the ability to access the encrypted filesystem directly.
+
+## Revealing storage credentials
+
+The management API allows you to retrieve the `gocryptfs` passphrase
+and S3 root credentials generated during storage initialization.
+
+This operation can be used to recover lost S3 root credentials or
+obtain the passphrase required to access the encrypted filesystem
+independently of the application.
+
+Storage credentials can be retrieved regardless of whether the
+encrypted filesystem is mounted. The `secrets` volume must be
+available and the master password must be provided.
+
+Open the management API in your browser:
+
+[https://localhost:8081/docs](https://localhost:8081/docs)
+
+Select the following endpoint:
+
+```text
+POST /api/v1/gocryptfs/reveal
+```
+
+Click `Try it out` and enter the current master password.
+
+```json
+{
+    "master_password": "YourMasterPassword123"
+}
+```
+
+Replace the example password with your own and click `Execute`.
+
+The application decrypts the stored `gocryptfs` passphrase using
+the master password and then uses the decrypted passphrase to
+decrypt the S3 root credentials.
+
+If the operation succeeds, the server returns `200 OK` with a
+JSON response containing all three credentials in plaintext.
+
+```json
+{
+    "gocryptfs_passphrase": "decrypted-passphrase",
+    "versity_access_key": "decrypted-access-key",
+    "versity_secret_key": "decrypted-secret-key"
+}
+```
+
+| Field | Description |
+| --- | --- |
+| `gocryptfs_passphrase` | Passphrase used to mount the encrypted filesystem directly |
+| `versity_access_key` | S3 root access key |
+| `versity_secret_key` | S3 root secret key |
+
+Retrieving these credentials does not modify the stored secrets,
+change the master password, or affect the current storage state.
+
+It is recommended to save a copy of the `gocryptfs` passphrase
+immediately after storage initialization and keep it in a secure
+location separate from the encrypted data and application secrets.
+
+> [!IMPORTANT]
+> Anyone with access to the `gocryptfs` passphrase and the encrypted
+> filesystem can decrypt the stored data without the master password,
+> the `secrets` volume, or the application itself. Changing the master
+> password does not invalidate a previously retrieved passphrase.
+
+See [Emergency recovery without Hidden S3](#emergency-recovery-without-hidden-s3)
+for instructions on accessing the encrypted filesystem directly.
 
 ## S3 operations
 
@@ -1359,6 +1547,113 @@ administration, and access control, are handled by `VersityGW`.
 
 For detailed instructions, see the official
 [VersityGW documentation](https://github.com/versity/versitygw/wiki).
+
+
+## Resetting storage
+
+Resetting the storage permanently deletes all stored data and
+application secrets, returning the storage to its uninitialized
+state without reinstalling the application.
+
+This operation can be performed regardless of whether the encrypted
+filesystem is mounted. The `secrets` volume must be available and
+the current master password must be provided.
+
+The following data is deleted during a reset:
+
+- All S3 buckets, objects, and associated metadata.
+- All user accounts, access permissions, and bucket policies.
+- The encrypted filesystem configuration.
+- The encrypted `gocryptfs` passphrase.
+- The encrypted S3 root credentials.
+
+The application container, configuration file, Docker volumes,
+and TLS certificate and private key remain intact.
+
+> [!CAUTION]
+> This operation cannot be undone. A previously saved `gocryptfs`
+> passphrase alone cannot recover deleted data. Make sure you have
+> a complete backup of the encrypted filesystem before proceeding.
+> No additional confirmation is requested after submitting the
+> master password.
+
+Open the management API in your browser:
+
+[https://localhost:8081/docs](https://localhost:8081/docs)
+
+Select the following endpoint:
+
+```text
+POST /api/v1/gocryptfs/reset
+```
+
+Click `Try it out` and enter the current master password.
+
+```json
+{
+    "master_password": "YourMasterPassword123"
+}
+```
+
+Replace the example password with your own and click `Execute`.
+
+The application verifies the master password, attempts to stop
+the S3 gateway, and unmounts the encrypted filesystem if it is
+mounted. It then deletes the contents of the `cipherdir` volume
+and removes the application secrets from the `secrets` volume.
+
+Depending on the number of stored files and directories, this
+operation may take some time to complete.
+
+If the operation succeeds, the server returns `204 No Content`.
+
+To verify that the storage has been reset, use the following
+endpoint:
+
+```text
+GET /api/v1/gocryptfs/health
+```
+
+The following values are expected:
+
+| Field | Expected value |
+| --- | --- |
+| `is_cipherdir_created` | `false` |
+| `is_cipherdir_mounted` | `false` |
+| `is_versity_created` | `false` |
+| `is_versity_running` | `false` |
+
+The storage is now ready to be initialized again. A new initialization
+will generate a new `gocryptfs` passphrase and a new pair of S3 root
+credentials, even if the same master password is used.
+
+See [Storage initialization](#storage-initialization) for details.
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
 ## How to enable TLS for S3 and WebGUI
 
