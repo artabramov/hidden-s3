@@ -56,15 +56,15 @@
 
 ### Backup and recovery
 
-- Backing up storage
-- Restoring storage
-- Emergency recovery without Hidden S3
+- [Backing up storage](#backing-up-storage)
+- [Restoring storage](#restoring-storage)
+- [Emergency recovery without Hidden S3](#emergency-recovery-without-hidden-s3)
 
 ### Extensions
 
-- Creating an extension
-- Registering event handlers
-- Enabling and disabling extensions
+- [Creating an extension](#creating-an-extension)
+- [Registering event handlers](#registering-event-handlers)
+- [Enabling and disabling extensions](#enabling-and-disabling-extensions)
 
 ## Introduction
 
@@ -2050,83 +2050,389 @@ location.
 > stored objects and IAM data. Make sure you have a complete backup
 > before removing this volume.
 
-## How to enable TLS for S3 and WebGUI
+## Backing up storage
 
-To enable TLS for both the S3 API and WebGUI, place a PEM certificate
-and private key in the project before running `make install`:
+The encrypted filesystem can be backed up directly without mounting
+it or providing the `master password`. All files and directories
+remain encrypted throughout the backup process.
+
+A complete backup of the storage consists of two components:
+
+| Resource | Contents |
+| --- | --- |
+| `hidden-cipherdir` Docker volume | Encrypted S3 objects, IAM data, and `gocryptfs` configuration |
+| `/mnt/hidden/secrets` | Encrypted `gocryptfs` passphrase and S3 root credentials |
+
+The `hidden-tls` volume and the `.env` configuration file can also
+be backed up to simplify the restoration of the original application
+environment. Neither is required to decrypt the stored data.
+
+Before creating a backup, complete all active uploads and downloads,
+unmount the encrypted storage, and stop the container:
 
 ```sh
-cp /path/to/fullchain.pem ./cert.pem
-cp /path/to/private-key.pem ./key.pem
+make stop
 ```
 
-Configure their paths and the WebGUI URLs in `.env` (leave `localhost`
-when opening the WebGUI at `https://localhost:8080`; otherwise use the
-certificate hostname in both URLs and open the WebGUI at that hostname):
+This ensures that the contents of the encrypted filesystem remain
+unchanged throughout the backup process.
 
-```dotenv
-VGW_CERT=/opt/hidden/cert.pem
-VGW_KEY=/opt/hidden/key.pem
-VERSITY_WEBGUI_GATEWAY=https://localhost:9000
-VERSITY_WEBGUI_CORS_ALLOW_ORIGIN=https://localhost:8080
+Create a directory on the host to store the backup files:
+
+```sh
+mkdir -p backup
 ```
 
-Then build and run the container:
+To back up the encrypted filesystem, run:
+
+```sh
+docker run --rm \
+    -v hidden-cipherdir:/source:ro \
+    -v "$(pwd)/backup:/backup" \
+    --entrypoint tar \
+    hidden-s3 \
+    --xattrs --acls -cpf /backup/cipherdir.tar -C /source .
+```
+
+The command starts a temporary container with read-only access to
+the encrypted storage volume and creates a `cipherdir.tar` archive
+containing its entire contents, including filesystem metadata,
+extended attributes, and hidden files.
+
+Make sure that the storage containing the application secrets is
+connected and accessible, then create a separate archive:
+
+```sh
+sudo tar -cpf backup/secrets.tar -C /mnt/hidden/secrets .
+```
+
+If you have changed the `VOLUME_SECRETS` parameter, replace
+`/mnt/hidden/secrets` with the corresponding path.
+
+To back up the TLS certificate and private key, run:
+
+```sh
+docker run --rm \
+    -v hidden-tls:/source:ro \
+    -v "$(pwd)/backup:/backup" \
+    --entrypoint tar \
+    hidden-s3 \
+    -cpf /backup/tls.tar -C /source .
+```
+
+To save a copy of the application configuration, run:
+
+```sh
+cp .env backup/.env
+```
+
+Once the backup is complete, the backup directory should contain
+the following files:
+
+| File | Contents |
+| --- | --- |
+| `cipherdir.tar` | Encrypted filesystem |
+| `secrets.tar` | Encrypted application secrets |
+| `tls.tar` | TLS certificate chain and unencrypted private key |
+| `.env` | Application configuration |
+
+The container can now be started again:
+
+```sh
+make start
+```
+
+Mount the encrypted storage using your existing `master password`
+to resume normal operation.
+
+The backup archives can be transferred to removable media, remote
+storage, or a dedicated backup system. Since the contents of the
+encrypted filesystem are already encrypted, additional compression
+typically provides little benefit.
+
+When changing the `master password`, remember to update the backup
+of the application secrets. Previously created copies of the
+encrypted passphrase remain protected by the password that was
+in use at the time of the backup.
+
+> [!IMPORTANT]
+> Store the `master password` separately from the backup archives.
+> Restoring access to the encrypted filesystem requires both the
+> encrypted `gocryptfs` passphrase and the corresponding `master
+> password`, or an independently saved copy of the decrypted
+> `gocryptfs` passphrase.
+
+## Restoring storage
+
+Storage can be restored on the original host or transferred to
+another host that meets the [System requirements](#system-requirements).
+
+The following instructions assume that the backup was created as
+described in [Backing up storage](#backing-up-storage) and that
+the backup archives are available in the `backup` directory on
+the host.
+
+If you are restoring storage on a new host, download the application
+source code as described in
+[Downloading the source code](#downloading-the-source-code).
+
+If an existing installation is present, unmount the encrypted
+storage and stop the container:
+
+```sh
+make stop
+```
+
+> [!IMPORTANT]
+> Restore the backup into empty storage volumes and an empty secrets
+> directory. Extracting backup archives over existing data can result
+> in an inconsistent filesystem or a mismatch between the encrypted
+> data and its encryption credentials.
+
+Restore the original configuration file or configure the application
+manually according to the new host environment.
+
+```sh
+cp backup/.env .env
+```
+
+Build the Docker image without starting the application:
+
+```sh
+docker build -t hidden-s3 .
+```
+
+Create the Docker volume for the encrypted filesystem:
+
+```sh
+docker volume create hidden-cipherdir
+```
+
+Restore the contents of the encrypted filesystem:
+
+```sh
+docker run --rm \
+    -v hidden-cipherdir:/target \
+    -v "$(pwd)/backup:/backup:ro" \
+    --entrypoint tar \
+    hidden-s3 \
+    --xattrs --acls -xpf /backup/cipherdir.tar -C /target
+```
+
+The archive is extracted directly into the Docker volume, preserving
+the encrypted file contents, filenames, permissions, and extended
+attributes. The `master password` is not required at this stage.
+
+Connect and mount the external storage intended for application
+secrets at `/mnt/hidden/secrets`. If you are using a local directory
+instead, create it on the host:
+
+```sh
+sudo mkdir -p /mnt/hidden/secrets
+```
+
+Restore the application secrets:
+
+```sh
+sudo tar -xpf backup/secrets.tar -C /mnt/hidden/secrets
+```
+
+If you have changed the `VOLUME_SECRETS` parameter, replace
+`/mnt/hidden/secrets` with the corresponding path.
+
+If you want to reuse the original TLS certificate and private key,
+create the TLS volume and restore its contents:
+
+```sh
+docker volume create hidden-tls
+```
+
+```sh
+docker run --rm \
+    -v hidden-tls:/target \
+    -v "$(pwd)/backup:/backup:ro" \
+    --entrypoint tar \
+    hidden-s3 \
+    -xpf /backup/tls.tar -C /target
+```
+
+If the original TLS certificate is no longer valid or the hostname
+has changed, you can provide a new certificate during installation.
+See [Custom installation](#custom-installation) for details.
+
+Once all required data has been restored, install the application:
 
 ```sh
 make install
 ```
 
-Because the private key is copied into the Docker image, keep the image
-and build context private. For shared images, terminate TLS externally
-or mount the certificate and key at runtime instead.
+If you are using a local directory for application secrets, run:
 
-## How to mount cipherdir directly with gocryptfs
+```sh
+make install FORCE=1
+```
 
-Hidden S3 stores S3 objects as regular POSIX files and directories in an
-encrypted `gocryptfs` filesystem, which can be mounted independently of
-the application.
+Follow the instructions in
+[Verifying the installation](#verifying-the-installation) to confirm
+that the application recognizes the restored filesystem and S3
+credentials.
 
-Retrieve the `gocryptfs` passphrase using `POST /api/v1/gocryptfs/reveal`
-in the [http://localhost:8081/docs](http://localhost:8081/docs).
+The storage is already initialized. Mount it using the `master password`
+that was in use when the application secrets were backed up.
 
-Stop the container:
+Once the storage is mounted, verify that your buckets, objects,
+users, and access policies are available and that existing S3
+credentials provide the expected level of access.
+
+## Emergency recovery without Hidden S3
+
+S3 objects are stored as regular POSIX files and directories in an
+encrypted `gocryptfs` filesystem, which can be mounted independently
+of the application, Docker, and the S3 gateway.
+
+This allows you to recover your data even if the original host has
+been lost or the application is no longer available.
+
+Direct access to the encrypted filesystem requires two components:
+
+- The contents of the `cipherdir` volume, including the original
+  `gocryptfs.conf` and `gocryptfs.diriv` files.
+- The decrypted `gocryptfs` passphrase.
+
+The `master password` cannot be used directly with `gocryptfs`.
+Its purpose is to decrypt the passphrase stored on the `secrets`
+volume.
+
+If the application is still running, retrieve the `gocryptfs`
+passphrase using the following management API endpoint:
+
+```text
+POST /api/v1/gocryptfs/reveal
+```
+
+> [!IMPORTANT]
+> Obtain and securely store a copy of the decrypted `gocryptfs`
+> passphrase in advance. This allows you to recover your data even
+> if the `secrets` volume is lost or the `master password` is
+> forgotten.
+
+Install `gocryptfs` on a Linux host with FUSE support. On Debian
+and Ubuntu, run:
+
+```sh
+sudo apt install gocryptfs
+```
+
+If the original Docker volume is still available, unmount the
+encrypted storage and stop the container:
 
 ```sh
 docker stop hidden-s3
 ```
 
-Locate the encrypted volume:
+Determine the location of the encrypted volume on the host:
 
 ```sh
-docker volume inspect hidden-cipherdir
+docker volume inspect hidden-cipherdir --format '{{ .Mountpoint }}'
 ```
 
-Create a mountpoint and mount the filesystem using the volume's
-`Mountpoint` path:
+With the default Docker configuration, the command typically
+returns the following path:
+
+```text
+/var/lib/docker/volumes/hidden-cipherdir/_data
+```
+
+Alternatively, if you are recovering data from a backup archive,
+create a directory and extract the encrypted filesystem into it:
+
+```sh
+sudo mkdir -p /mnt/cipherdir
+sudo tar --xattrs --acls -xpf backup/cipherdir.tar -C /mnt/cipherdir
+```
+
+Create a mountpoint for the decrypted filesystem:
 
 ```sh
 sudo mkdir -p /mnt/recovered
-sudo gocryptfs /var/lib/docker/volumes/hidden-cipherdir/_data /mnt/recovered
 ```
 
-Enter the retrieved passphrase when prompted. The decrypted files are
-now accessible at `/mnt/recovered`.
+To mount the original Docker volume in read-only mode, run:
 
-Unmount when finished:
+```sh
+sudo gocryptfs -ro /var/lib/docker/volumes/hidden-cipherdir/_data /mnt/recovered
+```
+
+Replace the source path with the one returned by `docker volume
+inspect` if it differs from the example above.
+
+To mount the encrypted filesystem extracted from a backup archive,
+run:
+
+```sh
+sudo gocryptfs -ro /mnt/cipherdir /mnt/recovered
+```
+
+When prompted for a password, enter the decrypted `gocryptfs`
+passphrase.
+
+Once the filesystem is mounted, its decrypted contents are
+available in the `/mnt/recovered` directory:
+
+```sh
+sudo ls -la /mnt/recovered
+```
+
+You can browse the filesystem and copy individual files, directories,
+or entire buckets to another storage location using standard Linux
+filesystem utilities.
+
+For example, to recover the entire filesystem into a separate
+directory, run:
+
+```sh
+sudo mkdir -p /mnt/export
+sudo cp -a /mnt/recovered/. /mnt/export/
+```
+
+The exported files are no longer protected by the original
+filesystem encryption.
+
+Once recovery is complete, unmount the decrypted filesystem:
 
 ```sh
 sudo fusermount3 -u /mnt/recovered
 ```
 
-## How to add an extension
+Mounting the filesystem in read-only mode ensures that the original
+encrypted data remains unchanged throughout the recovery process.
 
-Extensions react to successful management API operations through hooks.
-They run inside the application process as trusted code, so install
-only extensions you would accept as changes to the application itself.
+## Creating an extension
 
-Create a package in the `extensions` directory, using
-`extensions/example_extension` as a template:
+Extensions allow you to implement custom actions in response to
+successful management API operations through event handlers, also
+known as hooks. For example, an extension can send notifications,
+record storage activity in an external database, or integrate the
+application with a monitoring system.
+
+Each extension is implemented as a separate Python package located
+in the `extensions` directory of the project. The package name
+must be a valid Python identifier.
+
+The project includes an example extension in the
+`extensions/example_extension` directory. It contains empty event
+handlers for all supported events and can be used as a starting
+point for developing your own extensions.
+
+To create a new extension named `notify`, run the following command
+from the project root:
+
+```sh
+cp -r extensions/example_extension extensions/notify
+```
+
+Open the `extensions/notify/__init__.py` file and replace its
+contents with the following code:
 
 ```python
 # extensions/notify/__init__.py
@@ -2140,32 +2446,262 @@ log = logging.getLogger(__name__)
 
 
 async def mount_gocryptfs(event: HookEvent) -> None:
-    log.info("msg=storage_mounted unix_timestamp=%s", event.unix_timestamp)
+    log.info(
+        "msg=storage_mounted unix_timestamp=%s",
+        event.unix_timestamp,
+    )
 
 
 def register(manager: HookManager) -> None:
     manager.on(GOCRYPTFS_MOUNT_COMPLETED, mount_gocryptfs)
 ```
 
-Hooks are available for `GOCRYPTFS_INIT_COMPLETED`,
-`GOCRYPTFS_MOUNT_COMPLETED`, `GOCRYPTFS_UNMOUNT_COMPLETED`,
-`GOCRYPTFS_REVEAL_COMPLETED`, `GOCRYPTFS_ROTATE_COMPLETED`, and
-`GOCRYPTFS_RESET_COMPLETED`. Each hook receives the event name, the
-request identifier, and the Unix time; secrets are never passed to it.
+This extension writes a message to the application log every time
+the encrypted storage is successfully mounted through the management
+API.
 
-Enable the extension in `.env`:
+The `register()` function is the entry point of the extension.
+It is called once during application startup and receives an
+instance of `HookManager`, which is used to associate event handlers
+with specific events.
+
+The `mount_gocryptfs()` function is an asynchronous event handler.
+It receives an instance of `HookEvent` containing the event name,
+request identifier, and Unix timestamp. Master passwords,
+passphrases, and S3 credentials are never passed to event handlers.
+
+The following events are available:
+
+| Event | Description |
+| --- | --- |
+| `GOCRYPTFS_INIT_COMPLETED` | Storage initialized |
+| `GOCRYPTFS_MOUNT_COMPLETED` | Storage mounted |
+| `GOCRYPTFS_UNMOUNT_COMPLETED` | Storage manually unmounted |
+| `GOCRYPTFS_REVEAL_COMPLETED` | Storage credentials revealed |
+| `GOCRYPTFS_ROTATE_COMPLETED` | Master password changed |
+| `GOCRYPTFS_RESET_COMPLETED` | Storage reset |
+
+Event handlers are executed sequentially in registration order
+after the corresponding operation has completed successfully.
+The execution time of each handler is limited by the
+`HOOK_TIMEOUT_SECONDS` parameter.
+
+If a handler fails or exceeds the configured timeout, the error
+is logged and the remaining handlers are executed. The failure
+does not affect the outcome of the original operation or the
+contents of the API response.
+
+More complex extensions can contain additional Python modules,
+classes, and functions. If your extension requires third-party
+Python packages, add them to the `requirements.txt` file in the
+project root so that they are installed during the Docker image
+build.
+
+To enable the extension, edit the `.env` file in the project root:
 
 ```dotenv
 ENABLED_EXTENSIONS=notify
 ```
 
-Then rebuild and run the container:
+Rebuild the Docker image and recreate the container:
 
 ```sh
 make install
 ```
 
-Hooks run sequentially after the operation completes, each limited by
-`HOOK_TIMEOUT_SECONDS`. A failing or slow hook is logged and does not
-affect the API response. A missing or failing extension stops the
-application from starting, so check the container logs after enabling.
+If you are using a local directory for application secrets, run:
+
+```sh
+make install FORCE=1
+```
+
+To verify that the extension has been loaded successfully, check
+the container logs:
+
+```sh
+docker logs hidden-s3 2>&1 | grep extension_loaded
+```
+
+The following message should appear in the logs:
+
+```text
+msg=extension_loaded module=extensions.notify
+```
+
+A missing extension, an import error, or an exception raised during
+registration prevents the application from starting.
+
+> [!IMPORTANT]
+> Extensions run inside the application process with the same
+> privileges and full access to its internal state. There is no
+> sandbox, permission model, or integrity verification. Installing
+> an extension requires the same level of trust as modifying the
+> application source code.
+
+## Registering event handlers
+
+An event handler is an asynchronous Python function that is executed
+when a specific management API operation completes successfully.
+
+Event handlers are registered using the `on()` method of the
+`HookManager` instance passed to the extension's `register()`
+function.
+
+```python
+def register(manager: HookManager) -> None:
+    manager.on(GOCRYPTFS_MOUNT_COMPLETED, mount_gocryptfs)
+```
+
+The first argument specifies the event to monitor. The second
+argument is the function to execute when the event occurs.
+
+A single extension can register handlers for multiple events.
+The same handler can also be registered for different events.
+
+For example, the following extension records both mounting and
+unmounting operations using a single event handler:
+
+```python
+import logging
+
+from app.constants import (
+    GOCRYPTFS_MOUNT_COMPLETED,
+    GOCRYPTFS_UNMOUNT_COMPLETED,
+)
+from app.hooks import HookEvent, HookManager
+
+log = logging.getLogger(__name__)
+
+
+async def storage_event(event: HookEvent) -> None:
+    log.info(
+        "msg=storage_event event=%s request_uuid=%s unix_timestamp=%s",
+        event.name,
+        event.request_uuid,
+        event.unix_timestamp,
+    )
+
+
+def register(manager: HookManager) -> None:
+    manager.on(GOCRYPTFS_MOUNT_COMPLETED, storage_event)
+    manager.on(GOCRYPTFS_UNMOUNT_COMPLETED, storage_event)
+```
+
+Each handler receives an immutable `HookEvent` object containing
+the following attributes:
+
+| Attribute | Type | Description |
+| --- | --- | --- |
+| `name` | `str` | Name of the event |
+| `request_uuid` | `str` | Identifier of the management API request that triggered the event |
+| `unix_timestamp` | `int` | Time the event was emitted, in seconds since January 1, 1970 UTC |
+
+Multiple handlers can be registered for the same event, either
+within a single extension or across different extensions.
+
+```python
+def register(manager: HookManager) -> None:
+    manager.on(GOCRYPTFS_MOUNT_COMPLETED, write_audit_log)
+    manager.on(GOCRYPTFS_MOUNT_COMPLETED, send_notification)
+```
+
+In this example, `write_audit_log()` is executed first, followed
+by `send_notification()`.
+
+Handlers are executed after the application releases the lock
+protecting the storage operation. This allows a handler to call
+other management services without waiting for the original
+operation to release the lock.
+
+Although the storage operation has already completed, event
+handlers are executed before the API response is returned to
+the client. Long-running handlers can therefore increase the
+response time of management API requests.
+
+All handlers must be declared using `async def`. Registering a
+synchronous function or an unsupported event raises an exception
+during application startup.
+
+> [!NOTE]
+> Events are generated exclusively by successful management API
+> operations. Failed operations and automatic unmounting performed
+> by the watchdog do not trigger event handlers.
+
+## Enabling and disabling extensions
+
+Extensions are enabled and disabled through the `ENABLED_EXTENSIONS`
+parameter in the `.env` file. All extensions are disabled by default.
+
+To enable a single extension, specify its package name:
+
+```dotenv
+ENABLED_EXTENSIONS=notify
+```
+
+To enable multiple extensions, separate their package names with
+commas:
+
+```dotenv
+ENABLED_EXTENSIONS=notify,example_extension
+```
+
+Extensions are loaded in the order in which they appear in the
+configuration file. This also determines the execution order of
+handlers registered by different extensions for the same event.
+
+Duplicate entries and empty values are ignored.
+
+To disable an individual extension, remove its name from the list.
+To disable all extensions, leave the parameter empty:
+
+```dotenv
+ENABLED_EXTENSIONS=
+```
+
+Disabling an extension does not remove its source code from the
+project or the Docker image.
+
+If you have added a new extension or modified its source code,
+rebuild the Docker image and recreate the container:
+
+```sh
+make install
+```
+
+If you are using a local directory for application secrets, run:
+
+```sh
+make install FORCE=1
+```
+
+If the extension is already included in the Docker image, you can
+also enable or disable it by editing `/etc/hidden/.env` inside the
+container and restarting the container:
+
+```sh
+make stop
+make start
+```
+
+Changes made directly to the configuration file inside the container
+are lost when the container is recreated.
+
+To check which extensions have been loaded during application
+startup, run:
+
+```sh
+docker logs hidden-s3 2>&1 | grep extension_loaded
+```
+
+Each successfully loaded extension produces a separate log entry:
+
+```text
+msg=extension_loaded module=extensions.notify
+msg=extension_loaded module=extensions.example_extension
+```
+
+If the application fails to start after enabling an extension,
+check the container logs for import errors, missing dependencies,
+or exceptions raised during registration. To restore normal
+operation, remove the affected extension from the configuration
+and recreate the container.

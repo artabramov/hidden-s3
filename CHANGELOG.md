@@ -1,5 +1,9 @@
 # Changelog
 
+## [0.9.7] - 2026-12-22
+- Updated the architecture diagrams in **README.md** and **docs/img/schema.png** so the encrypted storage volume is visually distinct from TLS and secrets.
+- Updated the **GitHub Pages** website: three persistent volumes including TLS, auto-lock wording, an "Open to inspection" section, and expanded documentation links.
+
 ## [0.9.6] - 2026-12-20
 - Updated **README.md** for mandatory HTTPS, the **hidden-tls** volume, and the simplified **FORCE=1** quick start.
 - Updated the architecture **Mermaid** diagram to show the TLS credentials volume alongside encrypted storage and secrets.

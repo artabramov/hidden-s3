@@ -28,7 +28,7 @@ For emergency recovery, the `cipherdir` can be mounted directly with
 `gocryptfs` using the decrypted passphrase. The data is not locked into
 the application and can be accessed or exported independently.
 
-![version](https://img.shields.io/badge/version-0.9.6-2f81f7)
+![version](https://img.shields.io/badge/version-0.9.7-2f81f7)
 ![test coverage](https://img.shields.io/badge/test%20coverage-100%25-2f81f7)
 ![security checks](https://img.shields.io/badge/security%20checks-passing-2f81f7)
 [![license](https://img.shields.io/badge/license-Apache--2.0-2f81f7)](./LICENSE)
@@ -124,7 +124,8 @@ flowchart LR
     classDef blue fill:#07539c,color:#fff,stroke:#07539c,stroke-width:2px;
     classDef interface fill:#fff,color:#000,stroke:none;
 
-    class H,SECRETS,STORAGE,TLS blue;
+    class H,SECRETS,TLS blue;
+    style STORAGE fill:#333333,color:#fff,stroke:#333333,stroke-width:2px;
     class REST,S3,GUI interface;
 
     style EXT fill:none,stroke:#888,stroke-dasharray:5 5
