@@ -244,7 +244,7 @@ The project relies on the following core components:
 
 ## License
 
-This project is licensed under the **Apache License 2.0**, allowing use,
-modification, and distribution in accordance with its terms.
+This project is licensed under the **Apache License 2.0**, allowing
+free use, modification, and distribution in accordance with its terms.
 
 See [LICENSE](./LICENSE) for details.
