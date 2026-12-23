@@ -1,5 +1,10 @@
 # Changelog
 
+## [0.10.0] - 2026-12-23
+- Added a built-in **management UI** served at **/** from **app/ui**: initialize, mount, unmount, reveal credentials, rotate the master password, and reset storage through the browser.
+- The UI polls **health** for runtime status, including TLS certificate expiry, and links to the VersityGW WebGUI when storage is ready.
+
+
 ## [0.9.7] - 2026-12-22
 - Updated the architecture diagrams in **README.md** and **docs/img/schema.png** so the encrypted storage volume is visually distinct from TLS and secrets.
 - Updated the **GitHub Pages** website: three persistent volumes including TLS, auto-lock wording, an "Open to inspection" section, and expanded documentation links.

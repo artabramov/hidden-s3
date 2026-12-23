@@ -4,6 +4,7 @@
 from contextlib import asynccontextmanager
 from starlette.middleware.gzip import GZipMiddleware
 from fastapi import FastAPI
+from fastapi.staticfiles import StaticFiles
 
 from app.version import __version__
 from app.constants import HIDDEN_TITLE
@@ -37,6 +38,7 @@ from app.routers.gocryptfs_unmount import router as gocryptfs_unmount_router
 from app.routers.gocryptfs_reveal import router as gocryptfs_reveal_router
 from app.routers.gocryptfs_rotate import router as gocryptfs_rotate_router
 from app.routers.gocryptfs_reset import router as gocryptfs_reset_router
+from app.routers.ui import router as ui_router, UI_DIR
 
 config = get_config()
 
@@ -72,6 +74,13 @@ app.include_router(gocryptfs_unmount_router, prefix=config.API_PREFIX)
 app.include_router(gocryptfs_reveal_router, prefix=config.API_PREFIX)
 app.include_router(gocryptfs_rotate_router, prefix=config.API_PREFIX)
 app.include_router(gocryptfs_reset_router, prefix=config.API_PREFIX)
+
+app.include_router(ui_router)
+app.mount(
+    "/ui/assets",
+    StaticFiles(directory=UI_DIR / "assets"),
+    name="ui_assets",
+)
 
 app.add_exception_handler(UnauthorizedError, unauthorized_handler)
 app.add_exception_handler(InternalServerError, internal_server_error_handler)
