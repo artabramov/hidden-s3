@@ -13,10 +13,9 @@ Hidden S3 protects stored data primarily while the encrypted filesystem
 is locked. It is intended for trusted, privately managed infrastructure,
 not direct exposure of its management API to the public Internet.
 
-- **TLS is disabled by default.** `VersityGW` can provide TLS for the S3
-  API and WebGUI when a certificate and key are supplied. The management
-  API has no built-in TLS. The operator must configure transport
-  security and restrict access.
+- **TLS requires proper certificate trust.** HTTPS is mandatory for all
+  external interfaces. Clients must validate the server certificate,
+  and the operator must enforce appropriate network access controls.
 - **No protection against a compromised running system.** While storage
   is unlocked, sufficiently privileged host or container processes can
   access decrypted files and credentials.

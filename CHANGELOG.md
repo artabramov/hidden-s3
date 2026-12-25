@@ -1,5 +1,9 @@
 # Changelog
 
+## [0.10.1] - 2026-12-24
+- Corrected outdated TLS information in **SECURITY.md** to reflect mandatory HTTPS across all external interfaces.
+- Updated the **GitHub Pages** website: TLS on the architecture diagram and interfaces, plus two integration sections for business applications and private data infrastructure tools.
+
 ## [0.10.0] - 2026-12-23
 - Added a built-in **management UI** served at **/** from **app/ui**: initialize, mount, unmount, reveal credentials, rotate the master password, and reset storage through the browser.
 - The UI polls **health** for runtime status, including TLS certificate expiry, and links to the VersityGW WebGUI when storage is ready.
