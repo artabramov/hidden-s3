@@ -1,5 +1,8 @@
 # Changelog
 
+## [0.10.2] - 2026-12-26
+- Updated the **GitHub Pages** website: a **Controlled access to data** section with Management GUI, S3 WebGUI, and S3 API, including a screenshot carousel for the management interface.
+
 ## [0.10.1] - 2026-12-25
 - Corrected outdated TLS information in **SECURITY.md** to reflect mandatory HTTPS across all external interfaces.
 - Updated the **GitHub Pages** website: TLS on the architecture diagram and interfaces, plus two integration sections for business applications and private data infrastructure tools.
