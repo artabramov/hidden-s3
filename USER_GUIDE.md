@@ -329,21 +329,22 @@ The application will continue to access its secrets through
 
 ## Network interfaces
 
-The application provides three external interfaces, each with its own
-listening address and TCP port.
+The application provides three external listening ports. The Service
+GUI and Service REST API share the management port. The S3 API and
+S3 WebGUI use separate ports.
 
-| Parameter             | Default value | Description                      |
-|-----------------------|---------------|----------------------------------|
-| `UVICORN_HOST`        | `0.0.0.0`     | Management API listening address |
-| `UVICORN_PORT`        | `8081`        | Management API listening port    |
-| `VERSITY_HOST`        | `0.0.0.0`     | S3 API listening address         |
-| `VERSITY_PORT`        | `9000`        | S3 API listening port            |
-| `VERSITY_WEBGUI_HOST` | `0.0.0.0`     | WebGUI listening address         |
-| `VERSITY_WEBGUI_PORT` | `8080`        | WebGUI listening port            |
+| Parameter             | Default value | Description                                      |
+|-----------------------|---------------|--------------------------------------------------|
+| `UVICORN_HOST`        | `0.0.0.0`     | Service GUI and Service REST API listening address |
+| `UVICORN_PORT`        | `8081`        | Service GUI and Service REST API listening port    |
+| `VERSITY_HOST`        | `0.0.0.0`     | S3 API listening address                         |
+| `VERSITY_PORT`        | `9000`        | S3 API listening port                            |
+| `VERSITY_WEBGUI_HOST` | `0.0.0.0`     | S3 WebGUI listening address                      |
+| `VERSITY_WEBGUI_PORT` | `8080`        | S3 WebGUI listening port                         |
 
-The management API becomes available when the application starts.
-The S3 API and WebGUI become available only after the encrypted
-filesystem is mounted.
+The Service GUI and Service REST API become available when the
+application starts. The S3 API and S3 WebGUI become available only
+after the encrypted filesystem is mounted.
 
 All three listening addresses are set to `0.0.0.0` by default,
 allowing connections through all network interfaces inside the
@@ -362,7 +363,7 @@ configuration:
 VERSITY_PORT=9001
 ```
 
-When changing the S3 API or WebGUI port, update the corresponding
+When changing the S3 API or S3 WebGUI port, update the corresponding
 URLs in the [WebGUI settings](#webgui-settings) as well.
 
 Port mappings are established when the container is created. To
@@ -371,14 +372,16 @@ in the project root and run `make install` again.
 
 > [!WARNING]
 > By default, Docker publishes all three ports on all host network
-> interfaces. Restrict access to the management API before installation.
-> Until the storage is initialized, anyone with access to this API
-> can set the master password and obtain the S3 root credentials.
+> interfaces. Restrict access to the Service GUI and Service REST API
+> before installation. Until the storage is initialized, anyone with
+> access to these interfaces can set the master password and obtain
+> the S3 root credentials.
 
 ## TLS settings
 
-HTTPS is mandatory for all external interfaces. The management API,
-S3 API, and WebGUI share a single TLS certificate and private key.
+HTTPS is mandatory for all external interfaces. The Service GUI,
+Service REST API, S3 API, and S3 WebGUI share a single TLS
+certificate and private key.
 
 You can provide your own certificate during installation or have
 the application generate a self-signed certificate.
@@ -420,8 +423,23 @@ instructions on generating, importing, and replacing certificates.
 
 ## Management API settings
 
-The management API provides access to storage initialization,
-mounting, unmounting, credential management, and health monitoring.
+The management API controls the lifecycle of the encrypted storage:
+initialization, mounting, unmounting, credential management, and
+health monitoring.
+
+Two interfaces are available on the same port:
+
+| Interface | Address | Description |
+| --- | --- | --- |
+| Service GUI | `https://localhost:8081/` | Built-in web interface for everyday storage management |
+| Service REST API | `https://localhost:8081/docs` | Interactive OpenAPI documentation (Swagger UI) and the underlying REST endpoints |
+
+The Service GUI is built on top of the REST API. It polls the health
+endpoint, offers the available storage operations for the current
+state, and can open the S3 WebGUI when the storage is mounted.
+
+Use the Service GUI for normal operation. Use the REST API when you
+need automation, scripting, or direct access to individual endpoints.
 
 The following parameters control the API route prefix and
 Cross-Origin Resource Sharing (CORS).
@@ -470,8 +488,8 @@ caching.
 
 > [!NOTE]
 > CORS restrictions are enforced by web browsers. They do not prevent
-> direct access to the management API from command-line tools, scripts,
-> or other applications. The WebGUI has its own independent
+> direct access to the Service REST API from command-line tools,
+> scripts, or other applications. The S3 WebGUI has its own independent
 > [CORS configuration](#webgui-settings).
 
 ## S3 gateway settings
@@ -511,7 +529,7 @@ Under normal circumstances, these parameters should be left unchanged.
 
 ## WebGUI settings
 
-The WebGUI provides a graphical interface for managing buckets,
+The S3 WebGUI provides a graphical interface for managing buckets,
 objects, users, and access policies through a web browser.
 
 The browser communicates directly with the S3 API. Both interfaces
@@ -519,17 +537,17 @@ must therefore be accessible from the computer running the browser.
 
 | Parameter                          | Default value            | Description                                |
 |------------------------------------|--------------------------|--------------------------------------------|
-| `VERSITY_WEBGUI_GATEWAY`           | `https://localhost:9000` | S3 API endpoint used by the WebGUI         |
-| `VERSITY_WEBGUI_CORS_ALLOW_ORIGIN` | `https://localhost:8080` | Allowed origin of requests from the WebGUI |
+| `VERSITY_WEBGUI_GATEWAY`           | `https://localhost:9000` | S3 API endpoint used by the S3 WebGUI         |
+| `VERSITY_WEBGUI_CORS_ALLOW_ORIGIN` | `https://localhost:8080` | Allowed origin of requests from the S3 WebGUI |
 
-Although the WebGUI and the S3 API run inside the same container,
+Although the S3 WebGUI and the S3 API run inside the same container,
 the browser treats them as separate origins because they use
 different ports. Cross-Origin Resource Sharing (CORS) allows the
-WebGUI to communicate with the S3 API across these origins.
+S3 WebGUI to communicate with the S3 API across these origins.
 
 The `VERSITY_WEBGUI_GATEWAY` parameter tells the browser where to
 send S3 requests. The `VERSITY_WEBGUI_CORS_ALLOW_ORIGIN` parameter
-tells the S3 gateway which WebGUI origin to allow.
+tells the S3 gateway which S3 WebGUI origin to allow.
 
 The default configuration assumes that the browser and the server
 are running on the same computer.
@@ -796,23 +814,25 @@ for `localhost` and `127.0.0.1` for 730 days. Since it is self-signed,
 the browser will display a certificate warning until the certificate
 is explicitly trusted.
 
-Once the container is running, open the management API in your browser:
+Once the container is running, open the Service GUI in your browser:
 
+[https://localhost:8081/](https://localhost:8081/)
+
+Initialize the encrypted storage, save the returned S3 root
+credentials, and then mount the storage with the same master
+password. The REST API at
 [https://localhost:8081/docs](https://localhost:8081/docs)
-
-Initialize the encrypted storage using `POST /api/v1/gocryptfs/init`
-and save the returned S3 root credentials. Then mount the storage
-using `POST /api/v1/gocryptfs/mount` with the same master password.
+remains available for the same operations.
 
 Once the storage is mounted, the remaining interfaces become available.
 
 | Interface | Address |
 | --- | --- |
 | S3 API | [https://localhost:9000](https://localhost:9000) |
-| WebGUI | [https://localhost:8080](https://localhost:8080) |
+| S3 WebGUI | [https://localhost:8080](https://localhost:8080) |
 
 Use the S3 root credentials obtained during initialization to sign
-in to the WebGUI or connect your preferred S3-compatible client.
+in to the S3 WebGUI or connect your preferred S3-compatible client.
 
 > [!IMPORTANT]
 > When application secrets are stored on the local filesystem,
@@ -924,7 +944,7 @@ certificate inside the Docker volume. See
 [Managing TLS certificates](#managing-tls-certificates) for
 instructions on replacing an existing certificate.
 
-If you intend to access the WebGUI from another computer, update
+If you intend to access the S3 WebGUI from another computer, update
 the following parameters in the `.env` file before installation:
 
 ```dotenv
@@ -1013,7 +1033,7 @@ downloading the source code or building the image locally.
 ## Verifying the installation
 
 After installation, verify that the Docker container is running,
-the management API is accessible, and the watchdog is active.
+the Service GUI is accessible, and the watchdog is active.
 
 To check the container status, run the following command on the host:
 
@@ -1031,17 +1051,22 @@ check its logs for startup errors.
 docker logs hidden-s3
 ```
 
-Next, open the management API in your browser:
+Next, open the Service GUI in your browser:
 
-[https://localhost:8081/docs](https://localhost:8081/docs)
+[https://localhost:8081/](https://localhost:8081/)
 
 If you installed the application on a remote server, replace
 `localhost` with the corresponding hostname or IP address.
 
-The browser should display the interactive API documentation
-provided by Swagger UI.
+The page should load and show the current storage state. For a new
+installation, the storage is not ready yet, and the default action
+is initialization.
 
-To check the application status, select the following endpoint:
+Alternatively, open the Service REST API documentation:
+
+[https://localhost:8081/docs](https://localhost:8081/docs)
+
+Select the following endpoint:
 
 ```text
 GET /api/v1/gocryptfs/health
@@ -1087,7 +1112,7 @@ validity period should be approximately 730 days.
 If you supplied your own certificate, verify that its fingerprint
 and remaining validity period match those of the original certificate.
 
-At this stage, the S3 API and WebGUI are not yet available. Both
+At this stage, the S3 API and S3 WebGUI are not yet available. Both
 interfaces will become available once the encrypted filesystem has
 been initialized and mounted.
 
@@ -1108,17 +1133,12 @@ application secrets are preserved.
 Before proceeding, make sure that the storage intended for application
 secrets is connected and accessible.
 
-Open the management API in your browser:
+Open the Service GUI in your browser:
 
-[https://localhost:8081/docs](https://localhost:8081/docs)
+[https://localhost:8081/](https://localhost:8081/)
 
-Select the following endpoint:
-
-```text
-POST /api/v1/gocryptfs/init
-```
-
-Click `Try it out` and enter a master password of your choice.
+Choose **Initialize storage**, enter a master password, and submit
+the form.
 
 The master password must meet the following requirements:
 
@@ -1127,15 +1147,19 @@ The master password must meet the following requirements:
 - Contain at least one uppercase letter.
 - Contain at least one digit.
 
-The request body should have the following structure:
+Alternatively, use the Service REST API at
+[https://localhost:8081/docs](https://localhost:8081/docs)
+with the following endpoint:
+
+```text
+POST /api/v1/gocryptfs/init
+```
 
 ```json
 {
     "master_password": "YourMasterPassword123"
 }
 ```
-
-Replace the example password with your own and click `Execute`.
 
 During initialization, the application performs the following
 operations:
@@ -1160,7 +1184,7 @@ generated S3 root credentials.
 ```
 
 Save both values in a secure location. You will need them to sign
-in to the WebGUI or connect an S3-compatible client.
+in to the S3 WebGUI or connect an S3-compatible client.
 
 The master password, the `gocryptfs` passphrase, and the S3 root
 credentials serve different purposes.
@@ -1169,7 +1193,7 @@ credentials serve different purposes.
 |------------------------|-----------------------------------------------------------------------------------------|
 | Master password        | Authorizes storage management operations and decrypts the stored `gocryptfs` passphrase |
 | `gocryptfs` passphrase | Unlocks the encrypted filesystem and decrypts the S3 root credentials                   |
-| S3 root credentials    | Provide administrative access to the S3 API and WebGUI                                  |
+| S3 root credentials    | Provide administrative access to the S3 API and S3 WebGUI                               |
 
 The application does not store the master password. The `gocryptfs`
 passphrase and S3 root credentials are stored only in encrypted form.
@@ -1198,8 +1222,8 @@ The following values are expected:
 | `is_versity_running`   | `false`        |
 
 The encrypted filesystem is now initialized but remains locked.
-The S3 API and WebGUI will become available only after the storage
-is mounted.
+The S3 API and S3 WebGUI will become available only after the storage
+is mounted. You can also confirm the new state in the Service GUI.
 
 Proceed to [Mounting and unmounting](#mounting-and-unmounting)
 to unlock the storage.
@@ -1213,7 +1237,7 @@ whether the storage is mounted.
 When the storage is mounted, `gocryptfs` provides a decrypted view
 of the encrypted filesystem inside the container. The application
 then starts the S3 gateway, making the stored data accessible through
-the S3 API and WebGUI.
+the S3 API and S3 WebGUI.
 
 Encryption and decryption occur transparently as files are written
 and read. Mounting does not require decrypting the entire storage,
@@ -1222,18 +1246,29 @@ and unmounting does not require encrypting it again.
 Both operations require the `secrets` volume to be available and
 the master password to be provided.
 
-Open the management API in your browser:
+Open the Service GUI in your browser:
 
-[https://localhost:8081/docs](https://localhost:8081/docs)
+[https://localhost:8081/](https://localhost:8081/)
 
-To mount the storage, select the following endpoint:
+To mount the storage, choose **Mount storage**, enter the master
+password specified during
+[storage initialization](#storage-initialization), and submit the
+form. When the operation succeeds, the S3 API and S3 WebGUI become
+available. The Service GUI can also open the S3 WebGUI through the
+**Browse** link.
+
+To unmount the storage, choose **Unmount storage**, enter the same
+master password, and submit the form. The application verifies the
+master password, attempts to stop the S3 gateway, and unmounts the
+decrypted filesystem.
+
+Alternatively, use the Service REST API at
+[https://localhost:8081/docs](https://localhost:8081/docs):
 
 ```text
 POST /api/v1/gocryptfs/mount
+POST /api/v1/gocryptfs/unmount
 ```
-
-Click `Try it out` and enter the master password specified during
-[storage initialization](#storage-initialization).
 
 ```json
 {
@@ -1241,23 +1276,10 @@ Click `Try it out` and enter the master password specified during
 }
 ```
 
-Click `Execute`. If the operation succeeds, the server returns
-`204 No Content`, and the S3 API and WebGUI become available.
+A successful REST call returns `204 No Content`.
 
-To unmount the storage, select the following endpoint:
-
-```text
-POST /api/v1/gocryptfs/unmount
-```
-
-Provide the same master password and click `Execute`.
-
-The application verifies the master password, attempts to stop the
-S3 gateway, and unmounts the decrypted filesystem. A successful
-operation returns `204 No Content`.
-
-The management API remains available, allowing you to mount the
-storage again without restarting the container.
+The Service GUI and Service REST API remain available, allowing you
+to mount the storage again without restarting the container.
 
 > [!IMPORTANT]
 > Complete all active uploads and downloads before unmounting the
@@ -1345,7 +1367,7 @@ See [Mounting and unmounting](#mounting-and-unmounting) for details.
 ## Accessing storage
 
 Once the encrypted filesystem is mounted, the storage becomes
-accessible through the WebGUI and the S3 API. Both interfaces
+accessible through the S3 WebGUI and the S3 API. Both interfaces
 provide access to the same buckets and objects and use the same
 authentication credentials.
 
@@ -1355,13 +1377,14 @@ address:
 [https://localhost:8080](https://localhost:8080)
 
 If the application is running on a remote server, replace `localhost`
-with the corresponding hostname or IP address.
+with the corresponding hostname or IP address. You can also open the
+same interface from the Service GUI with the **Browse** link.
 
 Enter the access key and secret key obtained during
 [storage initialization](#storage-initialization) to sign in to
-the WebGUI.
+the S3 WebGUI.
 
-The WebGUI provides a graphical interface for creating buckets,
+The S3 WebGUI provides a graphical interface for creating buckets,
 uploading and downloading objects, browsing stored data, and
 managing access permissions.
 
@@ -1399,7 +1422,7 @@ to the mounted storage is controlled independently by the S3 gateway
 using its own credentials and access policies.
 
 Unmounting the encrypted filesystem makes both the S3 API and
-WebGUI unavailable. Mounting it again restores access without
+S3 WebGUI unavailable. Mounting it again restores access without
 requiring changes to existing client configurations.
 
 > [!IMPORTANT]
@@ -1420,17 +1443,20 @@ is mounted.
 Changing the master password requires the `secrets` volume to be
 available and the current master password to be provided.
 
-Open the management API in your browser:
+Open the Service GUI in your browser:
 
+[https://localhost:8081/](https://localhost:8081/)
+
+Choose **Rotate master password**, enter the current and new master
+passwords, and submit the form.
+
+Alternatively, use the Service REST API at
 [https://localhost:8081/docs](https://localhost:8081/docs)
-
-Select the following endpoint:
+with the following endpoint:
 
 ```text
 POST /api/v1/gocryptfs/rotate
 ```
-
-Click `Try it out` and enter the current and new master passwords.
 
 ```json
 {
@@ -1483,25 +1509,26 @@ Storage credentials can be retrieved regardless of whether the
 encrypted filesystem is mounted. The `secrets` volume must be
 available and the master password must be provided.
 
-Open the management API in your browser:
+Open the Service GUI in your browser:
 
+[https://localhost:8081/](https://localhost:8081/)
+
+Choose **Reveal credentials**, enter the master password, and
+submit the form.
+
+Alternatively, use the Service REST API at
 [https://localhost:8081/docs](https://localhost:8081/docs)
-
-Select the following endpoint:
+with the following endpoint:
 
 ```text
 POST /api/v1/gocryptfs/reveal
 ```
-
-Click `Try it out` and enter the current master password.
 
 ```json
 {
     "master_password": "YourMasterPassword123"
 }
 ```
-
-Replace the example password with your own and click `Execute`.
 
 The application decrypts the stored `gocryptfs` passphrase using
 the master password and then uses the decrypted passphrase to
@@ -1577,25 +1604,26 @@ and TLS certificate and private key remain intact.
 > No additional confirmation is requested after submitting the
 > master password.
 
-Open the management API in your browser:
+Open the Service GUI in your browser:
 
+[https://localhost:8081/](https://localhost:8081/)
+
+Choose **Reset storage**, enter the current master password, and
+submit the form.
+
+Alternatively, use the Service REST API at
 [https://localhost:8081/docs](https://localhost:8081/docs)
-
-Select the following endpoint:
+with the following endpoint:
 
 ```text
 POST /api/v1/gocryptfs/reset
 ```
-
-Click `Try it out` and enter the current master password.
 
 ```json
 {
     "master_password": "YourMasterPassword123"
 }
 ```
-
-Replace the example password with your own and click `Execute`.
 
 The application verifies the master password, attempts to stop
 the S3 gateway, and unmounts the encrypted filesystem if it is
@@ -1643,7 +1671,8 @@ make stop
 ```
 
 This command stops the application and makes all external interfaces
-unavailable, including the management API, S3 API, and WebGUI.
+unavailable, including the Service GUI, Service REST API, S3 API,
+and S3 WebGUI.
 
 To start the container again, run:
 
@@ -1801,21 +1830,24 @@ Use the health endpoint to verify the new certificate fingerprint
 and expiration period.
 
 Finally, mount the encrypted storage to restore access to the
-S3 API and WebGUI.
+S3 API and S3 WebGUI.
 
 See [TLS settings](#tls-settings) for information about configuring
 hostnames and IP addresses for self-signed certificates.
 
 ## Monitoring storage health
 
-The management API provides a health endpoint that reports the
-current state of the encrypted filesystem, S3 gateway, watchdog,
-and TLS certificate.
+The Service GUI shows the current storage state, including whether
+the filesystem is initialized and mounted, whether the S3 gateway
+is running, and how many days remain until the TLS certificate
+expires.
 
-The endpoint is available regardless of whether the storage is
-initialized or mounted and does not require the `master password`.
+Open the Service GUI at
+[https://localhost:8081/](https://localhost:8081/).
 
-To retrieve the current storage state, use the following endpoint:
+The same information is available from the health endpoint of the
+Service REST API. The endpoint does not require the master password
+and works regardless of whether the storage is initialized or mounted.
 
 ```text
 GET /api/v1/gocryptfs/health
