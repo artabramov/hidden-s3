@@ -2,6 +2,8 @@
 
 ## [0.10.2] - 2026-12-26
 - Updated the **GitHub Pages** website: a **Controlled access to data** section with Management GUI, S3 WebGUI, and S3 API, including a screenshot carousel for the management interface.
+- Refined the **GitHub Pages** website appearance: hero and section backgrounds, light and dark bands, and screenshot styling, without changing content or layout.
+- Rewrote **USER_GUIDE.md** for the Service GUI, HTTPS-only interfaces, and the current installation and operations workflow.
 
 ## [0.10.1] - 2026-12-25
 - Corrected outdated TLS information in **SECURITY.md** to reflect mandatory HTTPS across all external interfaces.
