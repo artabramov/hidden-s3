@@ -6,9 +6,9 @@ independently of the S3 layer while maintaining full S3 compatibility.
 
 Built on `gocryptfs` and `VersityGW`, the system combines encrypted
 storage with an S3-compatible gateway. `VersityGW` provides the S3 API,
-IAM, and WebGUI, while `FastAPI` manages the storage lifecycle through
-an OpenAPI interface. All external interfaces are available exclusively
-over HTTPS.
+IAM, and S3 WebGUI, while `FastAPI` manages the storage lifecycle
+through a Service GUI and a REST API. All external interfaces are
+available exclusively over HTTPS.
 
 It runs as a `Docker` container with persistent state stored in three
 volumes: `cipherdir` for encrypted data, `tls` for TLS credentials,
@@ -54,19 +54,21 @@ The `FORCE=1` option allows the use of a local directory for application
 secrets and generates a self-signed TLS certificate if none exists. This
 mode is intended for use in trusted environments. For detailed installation
 instructions, TLS configuration, and external secrets storage, see the
-[User Guide](./USER_GUIDE.md)..
+[User Guide](./USER_GUIDE.md).
 
-Open the management API to initialize and mount the encrypted storage.
+Open the Service GUI to initialize and mount the encrypted storage.
 Save the S3 root credentials returned during initialization.
 
-[https://localhost:8081/docs](https://localhost:8081/docs)
+[https://localhost:8081/](https://localhost:8081/)
 
 Once the storage is mounted, the following interfaces are available:
 
 - S3 API — [https://localhost:9000](https://localhost:9000)
-- WebGUI — [https://localhost:8080](https://localhost:8080)
+- S3 WebGUI — [https://localhost:8080](https://localhost:8080)
 
-That's it — use your preferred S3-compatible client or the WebGUI.
+That's it — use your preferred S3-compatible client or the S3 WebGUI.
+The OpenAPI documentation for the management REST API remains at
+[https://localhost:8081/docs](https://localhost:8081/docs).
 
 ## How it works
 
@@ -108,9 +110,9 @@ flowchart LR
 
     subgraph EXT["External interfaces"]
         direction TB
-        REST["<b>REST API</b><br/><small>:8081</small>"]
+        REST["<b>Service GUI / REST API</b><br/><small>:8081</small>"]
         S3["<b>S3 API</b><br/><small>:9000</small>"]
-        GUI["<b>WebGUI</b><br/><small>:8080</small>"]
+        GUI["<b>S3 WebGUI</b><br/><small>:8080</small>"]
     end
 
     STORAGE --> H
@@ -194,9 +196,10 @@ providing access to its POSIX files and directories independently
 of the application.
 
 - **Network traffic interception.** HTTPS is mandatory for all
-external interfaces. The management API, S3 API, and WebGUI share
-a single TLS certificate and private key, protecting credentials
-and transferred data from interception and tampering in transit.
+external interfaces. The Service GUI, management REST API, S3 API,
+and S3 WebGUI share a single TLS certificate and private key,
+protecting credentials and transferred data from interception and
+tampering in transit.
 
 ## What is not protected against
 

@@ -1,5 +1,8 @@
 # Changelog
 
+## [0.10.4] - 2026-12-27
+- Updated **README.md** so Quick start and the architecture overview point to the Service GUI and distinguish it from the S3 WebGUI and the OpenAPI docs.
+
 ## [0.10.3] - 2026-12-27
 - Moved TLS certificate self-signed status, remaining validity, and fingerprint from **health** to **reveal**. Updated the Service GUI, **USER_GUIDE.md**, and **SECURITY.md**.
 - Polished the **GitHub Pages** website: clearer S3 comparison and recovery wording, the protection principle section, isolated-environment messaging, and an updated **docs/img/schema.png**.
