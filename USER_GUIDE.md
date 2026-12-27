@@ -440,8 +440,6 @@ The Service GUI is the main tool for managing the storage. It is
 available at [https://localhost:8081/](https://localhost:8081/) whenever
 the container is running.
 
-![Service GUI](./docs/img/rest-gui.png)
-
 The page consists of three parts:
 
 - **State** shows whether the storage is ready for work. The **Browse**
