@@ -445,12 +445,12 @@ async def _check_usable(cert_path: str, key_path: str) -> None:
 
 def _generate_bundle(hostnames: str) -> tuple[bytes, bytes]:
     """
-    Generate an ECDSA P-256 key and a self-signed server certificate
+    Generate an ECDSA P-384 key and a self-signed server certificate
     valid for TLS_VALIDITY_DAYS, with the given hostnames as subject
     alternative names. Return both as PEM.
     """
     names = _parse_hostnames(hostnames)
-    key = ec.generate_private_key(ec.SECP256R1())
+    key = ec.generate_private_key(ec.SECP384R1())
     subject = x509.Name(
         [x509.NameAttribute(NameOID.COMMON_NAME, _COMMON_NAME)],
     )

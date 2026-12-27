@@ -197,7 +197,7 @@ class TestGenerateBundle(_TLSDirTestCase):
         key = serialization.load_pem_private_key(key_pem, password=None)
 
         self.assertIn(b"-----BEGIN PRIVATE KEY-----", key_pem)
-        self.assertIsInstance(key.curve, ec.SECP256R1)
+        self.assertIsInstance(key.curve, ec.SECP384R1)
         self.assertEqual(cert.subject, _name("Hidden S3"))
         self.assertTrue(_is_self_signed(cert))
         self.assertEqual(

@@ -307,7 +307,7 @@ management of `VersityGW` IAM users and bucket policies (see A01/A02/A06).
     treated like a live root secret.
 
 13. Self-signed certificates are generated using `ECDSA` with the
-    `P-256` curve and a validity period of 730 days. Subject Alternative
+    `P-384` curve and a validity period of 730 days. Subject Alternative
     Names (SANs) are derived from `TLS_HOSTS`. Self-signed certificates
     provide transport encryption but require explicit client trust
     to establish server identity.
