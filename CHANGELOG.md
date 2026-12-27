@@ -4,6 +4,7 @@
 - Switched self-signed TLS certificate generation from **ECDSA P-256** to **P-384**. Updated **SECURITY.md**.
 - Updated **README.md** so Quick start and the architecture overview point to the Service GUI and distinguish it from the S3 WebGUI and the OpenAPI docs.
 - Updated the **GitHub Pages** screenshots for the Service GUI, OpenAPI docs, S3 WebGUI, and AWS CLI.
+- Changed the favicon on **GitHub Pages** and in the Service GUI.
 
 ## [0.10.3] - 2026-12-27
 - Moved TLS certificate self-signed status, remaining validity, and fingerprint from **health** to **reveal**. Updated the Service GUI, **USER_GUIDE.md**, and **SECURITY.md**.
