@@ -43,8 +43,8 @@ If you like it, star it ⭐ — it helps discoverability. Thank you!
 
 ## Quick start
 
-On a Linux host with Docker, FUSE support, and GNU Make installed,
-run the following command from the project root:
+On a Linux host, run the following command from the project root
+(requires Make, Docker, and FUSE support):
 
 ```sh
 make install FORCE=1
