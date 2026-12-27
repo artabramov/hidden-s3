@@ -110,7 +110,7 @@ flowchart LR
 
     subgraph EXT["External interfaces"]
         direction TB
-        REST["<b>Service GUI / REST API</b><br/><small>:8081</small>"]
+        REST["<b>Service API / GUI</b><br/><small>:8081</small>"]
         S3["<b>S3 API</b><br/><small>:9000</small>"]
         GUI["<b>S3 WebGUI</b><br/><small>:8080</small>"]
     end
