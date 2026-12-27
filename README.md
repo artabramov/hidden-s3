@@ -37,9 +37,9 @@ If you like it, star it ⭐ — it helps discoverability. Thank you!
 
 ## Documentation
 
+- User guide: [USER_GUIDE.md](./USER_GUIDE.md)
 - Architectural decisions: [ADR.md](./ADR.md)
 - OWASP self-assessment: [SECURITY.md](./SECURITY.md)
-- User guide: [USER_GUIDE.md](./USER_GUIDE.md)
 
 ## Quick start
 
@@ -50,25 +50,26 @@ run the following command from the project root:
 make install FORCE=1
 ```
 
-The `FORCE=1` option allows the use of a local directory for application
-secrets and generates a self-signed TLS certificate if none exists. This
-mode is intended for use in trusted environments. For detailed installation
-instructions, TLS configuration, and external secrets storage, see the
-[User Guide](./USER_GUIDE.md).
+`FORCE=1` allows local secrets and a self-signed TLS certificate for
+trusted environments. For custom installation, TLS certificates, and
+external secrets storage, see the [User Guide](./USER_GUIDE.md).
 
-Open the Service GUI to initialize and mount the encrypted storage.
-Save the S3 root credentials returned during initialization.
+Use the Service GUI to initialize and mount the encrypted storage, then
+open the S3 WebGUI with the root credentials shown during initialization:
 
-[https://localhost:8081/](https://localhost:8081/)
+| Service GUI — [https://localhost:8081/](https://localhost:8081/)   | S3 WebGUI — [https://localhost:8080](https://localhost:8080)     |
+|--------------------------------------------------------------------|------------------------------------------------------------------|
+| [![Service GUI](./docs/img/rest-gui.png)](./docs/img/rest-gui.png) | [![S3 WebGUI](./docs/img/web-gui.png)](./docs/img/web-gui.png)   |
 
-Once the storage is mounted, the following interfaces are available:
+The same capabilities are available over the Service API and the
+S3-compatible API:
 
-- S3 API — [https://localhost:9000](https://localhost:9000)
-- S3 WebGUI — [https://localhost:8080](https://localhost:8080)
+| Service API — [https://localhost:8081/docs](https://localhost:8081/docs) | S3 API — [https://localhost:9000](https://localhost:9000) |
+|--------------------------------------------------------------------------|-----------------------------------------------------------|
+| [![Service API](./docs/img/rest-api.png)](./docs/img/rest-api.png)       | [![S3 API](./docs/img/s3-api.png)](./docs/img/s3-api.png) |
 
-That's it — use your preferred S3-compatible client or the S3 WebGUI.
-The OpenAPI documentation for the management REST API remains at
-[https://localhost:8081/docs](https://localhost:8081/docs).
+That's it — manage the storage in the browser, or use any S3-compatible
+client against the S3 API.
 
 ## How it works
 
