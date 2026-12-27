@@ -450,10 +450,11 @@ The page consists of three parts:
 - **The status list** shows the details. It is refreshed every five
   seconds.
 
-`STORAGE IS READY` appears only when the storage is mounted, the S3
-gateway is running, and the watchdog is active. If you mount the storage
-right after starting the container, wait for the first watchdog check.
-An unmounted storage is always shown as not ready.
+`STORAGE IS READY` appears only when the storage is initialized and
+mounted, the S3 root credentials exist, the S3 gateway is running, and
+the watchdog is active. If you mount the storage right after starting
+the container, wait for the first watchdog check. An unmounted storage
+is always shown as not ready.
 
 Every operation requires the master password. There are no user accounts
 and no sessions, so you do not need to sign in or out.
@@ -1044,7 +1045,7 @@ parent.
 
 | Problem | Solution |
 |---------|----------|
-| The storage is mounted, but shown as not ready | Wait a minute for the watchdog, and check that the certificate has not expired |
+| The storage is mounted, but shown as not ready | Wait a minute for the watchdog. Check that the S3 gateway is running and the secrets are available |
 | "Required storage infrastructure or secrets are unavailable" | Check that the device with the secrets is mounted on the host |
 | "Storage components are in an unexpected state" | Usually the secrets are disconnected. Connect them and wait for the page to refresh; otherwise, check the logs |
 | The S3 WebGUI opens, but signing in fails | Accept the certificate of the [S3 API](#s3-webgui). For remote access, check the [S3 WebGUI settings](#s3-webgui-settings) |
