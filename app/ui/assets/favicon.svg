@@ -1,26 +1,3 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="64" height="64">
-<!-- UIX Solid: cloak-hooded
-MIT License
-
-Copyright (c) 2026 Rakib Shekh, trading as Sigma Studio
-
-Permission is hereby granted, free of charge, to any person obtaining a copy
-of the Free Styles and associated documentation files (the "Software"), to
-deal in the Software without restriction, including without limitation the
-rights to use, copy, modify, merge, publish, distribute, sublicense, and/or
-sell copies of the Software, and to permit persons to whom the Software is
-furnished to do so, subject to the following conditions:
-
-The above copyright notice and this permission notice shall be included in
-all copies or substantial portions of the Software.
-
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
-SOFTWARE.
--->
-<path fill="#005CB3" fill-rule="evenodd" d="M12.335 1.829q-.078-.039-.163-.059T12 1.75t-.172.02t-.163.059Q6.224 4.55 6.686 9.98q-2.456 1.01-3.414 4.838l-.007.035l-1 5q-.014.069-.015.139t.012.14q.012.069.037.135t.062.126t.084.112t.104.094t.119.074t.131.05q9.201 2.555 18.402 0q.068-.019.131-.05t.119-.074t.104-.094t.084-.112t.062-.126q.025-.066.037-.135q.013-.069.012-.14q-.001-.07-.015-.139l-1-5l-.007-.035q-.958-3.828-3.414-4.838q.462-5.43-4.979-8.151M11.25 14.035l-1.811-2.037q-.091-.103-.14-.231q-.049-.129-.049-.267v-3q0-2.75 2.75-2.75t2.75 2.75v3q0 .138-.049.267q-.049.128-.14.231l-1.811 2.037v7.215q0 .074-.014.146q-.015.073-.043.141t-.069.13q-.041.061-.094.113q-.052.053-.113.094t-.13.069t-.141.043T12 22t-.146-.014q-.073-.015-.141-.043t-.13-.069t-.113-.094q-.053-.052-.094-.113t-.069-.13t-.043-.141t-.014-.146zm.75-1.414l1.25-1.406V8.5q0-1.25-1.25-1.25T10.75 8.5v2.715z"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">
+  <g transform="translate(0 10)"><path fill="#005CB3" d="M14 39L19 15C21 3 79 3 81 15L86 39Q50 28 14 39ZM14 44Q50 33 86 44L99 60Q100 65 91 66Q50 75 9 66Q0 65 1 60Z"/></g>
 </svg>
