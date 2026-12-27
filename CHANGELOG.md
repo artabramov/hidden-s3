@@ -1,5 +1,8 @@
 # Changelog
 
+## [0.10.3] - 2026-12-27
+- Polished the **GitHub Pages** website: clearer S3 comparison and recovery wording, the protection principle section, isolated-environment messaging, and an updated **docs/img/schema.png**.
+
 ## [0.10.2] - 2026-12-26
 - Updated the **GitHub Pages** website: a **Controlled access to data** section with Management GUI, S3 WebGUI, and S3 API, including a screenshot carousel for the management interface.
 - Refined the **GitHub Pages** website appearance: hero and section backgrounds, light and dark bands, and screenshot styling, without changing content or layout.

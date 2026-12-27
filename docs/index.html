@@ -132,18 +132,19 @@
           </div>
           <div class="col-12 col-sm-6 col-md-4 mb-3 pb-3 border-bottom border-secondary">
             Object contents, filenames, file-based metadata, IAM data,
-            and internal service data are all encrypted within the same
-            underlying filesystem.
+            and internal S3 service data are all encrypted within the
+            same underlying filesystem.
           </div>
         </div>
         <div class="row justify-content-center">
           <div class="col-12 col-sm-6 col-md-4 mb-3 pb-3 border-bottom border-secondary">
-            Encryption and key management depend on the capabilities and
-            configuration of the S3 service.
+            Encryption keys are typically managed by the S3 service or
+            an external key management system (KMS).
           </div>
           <div class="col-12 col-sm-6 col-md-4 mb-3 pb-3 border-bottom border-secondary">
-            Encryption and key management operate independently of the
-            S3 service through gocryptfs.
+            Encryption keys are managed independently of the S3 service.
+            Unlocking the storage requires both the detachable secrets
+            and the master password.
           </div>
         </div>
         <div class="row justify-content-center">
@@ -165,9 +166,9 @@
             directory structure.
           </div>
           <div class="col-12 col-sm-6 col-md-4 mb-3 pb-3 border-bottom border-secondary">
-            Existing data can be copied directly into the mounted
-            encrypted filesystem, preserving the directory structure
-            without S3-specific import tools.
+            Existing files can be copied directly into the mounted
+            filesystem inside the container, preserving their directory
+            structure without S3-specific import tools.
           </div>
         </div>
         <div class="row justify-content-center">
@@ -177,9 +178,10 @@
             recovery method is available.
           </div>
           <div class="col-12 col-sm-6 col-md-4">
-            In an emergency, the encrypted filesystem can be mounted
-            directly with gocryptfs, allowing access to stored files
-            without the S3 gateway.
+            In an emergency, the master password can be used to decrypt
+            the filesystem passphrase stored in the secrets volume and
+            mount the storage directly with gocryptfs, without the
+            S3 gateway.
           </div>
         </div>
       </div>
@@ -192,9 +194,9 @@
     </div>
 
     <div class="d-flex justify-content-center mb-5">
-      <div class="fs-4 text-center" style="max-width: 24em;">
-        Data must remain protected under any circumstances,
-        even if it becomes inaccessible to its owner.
+      <div class="fs-4 text-center" style="max-width: 20em;">
+        Losing control of the storage should never mean surrendering
+        the data it contains.
       </div>
     </div>
 
@@ -214,10 +216,10 @@
           </div>
         </div>
         <div class="col-12 col-sm-6 col-md-3 text-start mb-5 mt-3">
-          <i class="bi bi-bricks fs-1"></i>
+          <i class="bi bi-key fs-1"></i>
           <div class="fs-4 fw-bold lh-sm mt-2 mb-2">
-            Lost to one,<br>
-            lost to everyone
+            No keys,<br>
+            no data
           </div>
           <div>
             Unlocking the storage requires both the secrets and the
@@ -246,8 +248,8 @@
 
       <div class="container mb-12">
         <div class="row justify-content-center">
-          <div class="col-12 col-sm-6 col-md-2 text-start bg-dark text-light rounded px-4 mx-2 py-3 mb-5">
-            <i class="bi bi-server fs-1"></i>
+          <div class="col-12 col-sm-6 col-md-2 text-start mb-5 mt-3 mx-2">
+            <i class="bi bi-device-hdd fs-1"></i>
             <div class="fs-4 fw-bold lh-sm mt-2 mb-2">
               Encrypted<br>
               storage
@@ -282,8 +284,8 @@
               attempting to decrypt the passphrase.
             </div>
           </div>
-          <div class="col-12 col-sm-6 col-md-2 text-start mb-5 mt-3 mx-2">
-            <i class="bi bi-lock fs-1"></i>
+          <div class="col-12 col-sm-6 col-md-2 text-start bg-dark text-light rounded px-4 mx-2 py-3 mb-5">
+            <i class="bi bi-unlock2 fs-1"></i>
             <div class="fs-4 fw-bold lh-sm mt-2 mb-2">
               Auto<br>
               lock
@@ -324,9 +326,10 @@
       </div>
 
       <div class="d-flex justify-content-center mb-5">
-        <div class="fs-4 text-center" style="max-width: 28em;">
-          S3 objects are stored as regular files and directories, allowing
-          direct recovery without the app or proprietary conversion tools.
+        <div class="fs-4 text-center" style="max-width: 34em;">
+          S3 objects are stored as regular files within an encrypted
+          filesystem, allowing independent recovery without the app or
+          proprietary conversion tools.
         </div>
       </div>
 
@@ -459,7 +462,8 @@
       </div>
       <div class="d-flex justify-content-center mb-5">
         <div class="fs-4 text-center" style="max-width: 25em;">
-          Self-hosted by design, the app operates independently of external platforms and third-party services.
+          Self-hosted by design, the app operates independently of
+          external platforms and third-party services.
         </div>
       </div>
       
@@ -469,13 +473,13 @@
           <div class="col-12 col-sm-6 col-md-3 mb-5">
             <i class="bi bi-safe  fs-1"></i>
             <div class="fs-4 fw-bold lh-sm mt-2 mb-2">
-              Local<br>
+              Isolated<br>
               environment
             </div>
             <div>
-              Data stays on privately controlled infrastructure, without
-              relying on external cloud providers or sharing storage
-              with third parties.
+              Once installed, the app can operate without internet
+              access, making it suitable for private networks with
+              strict security policies.
             </div>
           </div>
 
@@ -586,7 +590,7 @@
       <div class="container mb-12">
         <div class="row justify-content-center">
           <div class="col-12 col-sm-6 col-md-3 text-start mb-5 mt-3">
-            <i class="bi bi-code-slash fs-1"></i>
+            <i class="bi bi-card-checklist fs-1"></i>
             <div class="fs-4 fw-bold lh-sm mt-2 mb-2">
               Architecture<br>
               decisions
