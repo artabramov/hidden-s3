@@ -10,6 +10,15 @@ from app.schemas.gocryptfs_reveal import GocryptfsRevealResponse
 
 _PASSWORD = "current-password"
 
+_REVEAL = {
+    "gocryptfs_passphrase": "passphrase",
+    "versity_access_key": "access",
+    "versity_secret_key": "secret",
+    "is_tls_self_signed": True,
+    "tls_days_remaining": 700,
+    "tls_fingerprint": "AA:BB",
+}
+
 
 def _requirement_flags(route):
     dependency = route.dependencies[0].dependency
@@ -44,18 +53,27 @@ class TestGocryptfsRevealRouter(unittest.IsolatedAsyncioTestCase):
 
         with patch(
             "app.routers.gocryptfs_reveal.gocryptfs_reveal",
-            new=AsyncMock(
-                return_value=("passphrase", "access", "secret"),
-            ),
+            new=AsyncMock(return_value=_REVEAL),
         ) as service:
             result = await gocryptfs_reveal_router(data)
 
         service.assert_awaited_once_with(master_password=_PASSWORD)
-        self.assertEqual(
-            result,
-            GocryptfsRevealResponse(
-                gocryptfs_passphrase="passphrase",
-                versity_access_key="access",
-                versity_secret_key="secret",
-            ),
-        )
+        self.assertEqual(result, GocryptfsRevealResponse(**_REVEAL))
+        self.assertEqual(result.model_dump(), _REVEAL)
+
+    async def test_returns_storage_secrets_without_tls(self):
+        reveal = {
+            **_REVEAL,
+            "is_tls_self_signed": None,
+            "tls_days_remaining": None,
+            "tls_fingerprint": None,
+        }
+        data = GocryptfsAuthRequest(master_password=_PASSWORD)
+
+        with patch(
+            "app.routers.gocryptfs_reveal.gocryptfs_reveal",
+            new=AsyncMock(return_value=reveal),
+        ):
+            result = await gocryptfs_reveal_router(data)
+
+        self.assertEqual(result.model_dump(), reveal)

@@ -146,10 +146,26 @@ function clearPassword() {
 function clearCredentials() {
   $("credentials-panel").classList.add("d-none");
   $("passphrase-field").classList.add("d-none");
+  $("tls-fields").classList.add("d-none");
 
   $("access-key").textContent = "";
   $("secret-key").textContent = "";
   $("gocryptfs-passphrase").textContent = "";
+  $("tls-self-signed").textContent = "";
+  $("tls-expiry").textContent = "";
+  $("tls-fingerprint").textContent = "";
+}
+
+function formatTlsExpiry(days) {
+  if (days === null) {
+    return "Unknown";
+  }
+
+  if (days < 0) {
+    return "Expired";
+  }
+
+  return days + " days";
 }
 
 function render() {
@@ -179,12 +195,6 @@ function render() {
     $("watchdog").textContent = watchdog ? "Active" : "Inactive";
     $("initialized").textContent = created ? "Yes" : "No";
 
-    $("tls-expiry").textContent = health.tls_days_remaining === null
-      ? "Unknown"
-      : health.tls_days_remaining < 0
-        ? "Expired"
-        : health.tls_days_remaining + " days";
-
     if (!created && !mounted && !credentials && !running) {
       defaultAction = "init";
       description = "";
@@ -209,8 +219,7 @@ function render() {
       "initialized",
       "filesystem",
       "gateway",
-      "watchdog",
-      "tls-expiry"
+      "watchdog"
     ]) {
       $(id).textContent = "—";
     }
@@ -310,9 +319,7 @@ function render() {
     health.is_cipherdir_mounted === true &&
     health.is_versity_created === true &&
     health.is_versity_running === true &&
-    health.is_watchdog_alive === true &&
-    Number.isInteger(health.tls_days_remaining) &&
-    health.tls_days_remaining >= 0;
+    health.is_watchdog_alive === true;
 
   const storageStatus = $("storage-status");
 
@@ -553,8 +560,16 @@ $("operation-form").addEventListener("submit", async event => {
         $("gocryptfs-passphrase").textContent = data.gocryptfs_passphrase;
         $("access-key").textContent = data.versity_access_key;
         $("secret-key").textContent = data.versity_secret_key;
+        $("tls-self-signed").textContent = data.is_tls_self_signed === null
+          ? "Unknown"
+          : data.is_tls_self_signed
+            ? "Yes"
+            : "No";
+        $("tls-expiry").textContent = formatTlsExpiry(data.tls_days_remaining);
+        $("tls-fingerprint").textContent = data.tls_fingerprint || "Unknown";
 
         $("passphrase-field").classList.remove("d-none");
+        $("tls-fields").classList.remove("d-none");
         $("credentials-panel").classList.remove("d-none");
 
       } else if (operation === "unmount" || operation === "reset") {
@@ -600,9 +615,7 @@ if (preview) {
     is_cipherdir_mounted: false,
     is_versity_created: true,
     is_versity_running: false,
-    is_watchdog_alive: true,
-    is_tls_self_signed: true,
-    tls_days_remaining: 729
+    is_watchdog_alive: true
   };
 
   render();

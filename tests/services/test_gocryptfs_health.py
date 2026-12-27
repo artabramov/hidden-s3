@@ -6,7 +6,6 @@ from datetime import datetime, timedelta, tzinfo
 from unittest.mock import AsyncMock, MagicMock, patch
 
 from app.constants import WATCHDOG_HEARTBEAT_PATH
-from app.runtime.tls import TLSError
 from app.services.gocryptfs_health import (
     _local_aware_now,
     _timezone_name,
@@ -29,29 +28,6 @@ class _Zone(tzinfo):
 
 _MOMENT = datetime(2026, 10, 23, 5, 0, tzinfo=_Zone())
 
-_TLS_INFO = {
-    "is_self_signed": True,
-    "subject": "CN=Hidden S3",
-    "dns_names": ["localhost"],
-    "ip_addresses": ["127.0.0.1"],
-    "not_before": 1000,
-    "not_after": 2000,
-    "days_remaining": 700,
-    "sha256_fingerprint": "AA:BB",
-}
-
-_TLS_FIELDS = {
-    "is_tls_self_signed": True,
-    "tls_days_remaining": 700,
-    "tls_fingerprint": "AA:BB",
-}
-
-_TLS_MISSING = {
-    "is_tls_self_signed": None,
-    "tls_days_remaining": None,
-    "tls_fingerprint": None,
-}
-
 
 def _config():
     config = MagicMock()
@@ -60,7 +36,6 @@ def _config():
     config.VERSITY_ACCESS_KEY_PATH = "/secrets/access"
     config.VERSITY_SECRET_KEY_PATH = "/secrets/secret"
     config.WATCHDOG_LIVENESS_SECONDS = 30
-    config.INSTALL_TLS = "/tls"
     return config
 
 
@@ -86,45 +61,12 @@ class TestGocryptfsHealth(unittest.IsolatedAsyncioTestCase):
                     {
                         **flags,
                         "is_watchdog_alive": alive,
-                        **_TLS_FIELDS,
                         "unix_timestamp": int(_MOMENT.timestamp()),
                         "timezone_name": "Asia/Tbilisi",
                     },
                 )
 
-    async def test_reports_missing_tls_certificate(self):
-        flags = {
-            "is_cipherdir_created": False,
-            "is_cipherdir_mounted": False,
-            "is_versity_created": False,
-            "is_versity_running": False,
-        }
-
-        for error in (TLSError("missing"), OSError("io")):
-            with self.subTest(error=error):
-                with patch(
-                    "app.services.gocryptfs_health.log",
-                ) as log:
-                    result = await self._health(
-                        False,
-                        None,
-                        flags,
-                        tls=error,
-                    )
-
-                self.assertEqual(
-                    {
-                        key: result[key]
-                        for key in _TLS_MISSING
-                    },
-                    _TLS_MISSING,
-                )
-                log.warning.assert_called_once_with(
-                    "msg=tls_info_failed error=%s",
-                    error,
-                )
-
-    async def _health(self, exists, mtime, flags, tls=_TLS_INFO):
+    async def _health(self, exists, mtime, flags):
         heartbeat = MagicMock()
         heartbeat.is_file.return_value = exists
         heartbeat.stat.return_value.st_mtime = mtime
@@ -167,13 +109,6 @@ class TestGocryptfsHealth(unittest.IsolatedAsyncioTestCase):
             patch(
                 "app.services.gocryptfs_health.datetime",
             ) as clock,
-            patch(
-                "app.services.gocryptfs_health.tls_info",
-                new=AsyncMock(
-                    side_effect=tls if isinstance(tls, Exception) else None,
-                    return_value=tls,
-                ),
-            ) as info,
         ):
             clock.now.return_value = current
             result = await gocryptfs_health()
@@ -186,7 +121,6 @@ class TestGocryptfsHealth(unittest.IsolatedAsyncioTestCase):
             "/secrets/secret",
         )
         versity_running.assert_awaited_once_with()
-        info.assert_awaited_once_with("/tls")
         clock.now.assert_called_once_with()
         current.astimezone.assert_called_once_with()
         if exists:

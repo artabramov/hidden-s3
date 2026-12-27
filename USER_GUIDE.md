@@ -423,13 +423,12 @@ Then open the Service GUI at
 replace `localhost` with its name or address. For a new installation,
 the page shows the following:
 
-| Line                       | Expected value                              |
-|----------------------------|---------------------------------------------|
-| Storage initialized        | `No`                                        |
-| Encrypted filesystem       | `Not initialized`                           |
-| S3 gateway                 | `Stopped`                                   |
-| Watchdog                   | `Active` (after about a minute)             |
-| TLS certificate expires in | About 730 days for a self-signed certificate |
+| Line                 | Expected value                  |
+|----------------------|---------------------------------|
+| Storage initialized  | `No`                            |
+| Encrypted filesystem | `Not initialized`               |
+| S3 gateway           | `Stopped`                       |
+| Watchdog             | `Active` (after about a minute) |
 
 The `STORAGE IS NOT READY` status is normal at this stage. The watchdog
 is shown as `Inactive` until its first check, which takes place 60
@@ -454,10 +453,9 @@ The page consists of three parts:
   seconds.
 
 `STORAGE IS READY` appears only when the storage is mounted, the S3
-gateway is running, the watchdog is active, and the TLS certificate has
-not expired. If you mount the storage right after starting the
-container, wait for the first watchdog check. An unmounted storage is
-always shown as not ready.
+gateway is running, and the watchdog is active. If you mount the storage
+right after starting the container, wait for the first watchdog check.
+An unmounted storage is always shown as not ready.
 
 Every operation requires the master password. There are no user accounts
 and no sessions, so you do not need to sign in or out.
@@ -585,13 +583,16 @@ After changing the password, update the backup of the secrets directory.
 ## Revealing storage credentials
 
 In the Service GUI, select **Reveal credentials** and enter the master
-password. The page shows three values:
+password. The page shows the storage secrets and TLS certificate
+details:
 
 - **gocryptfs passphrase** — needed to
   [recover the data](#emergency-recovery-without-hidden-s3) without the
   application;
 - **S3 access key** and **S3 secret key** — administrator access to the
-  data.
+  data;
+- **TLS self-signed**, **TLS expires in**, and **TLS fingerprint** —
+  details of the certificate used by all HTTPS interfaces.
 
 Nothing is changed by this operation. Click **Hide** when you have
 finished.
@@ -645,7 +646,7 @@ All paths start with `/api/v1/gocryptfs`.
 | `POST /init`    | Create a new storage         | `200` and S3 credentials  |
 | `POST /mount`   | Unlock the storage           | `204`                     |
 | `POST /unmount` | Lock the storage             | `204`                     |
-| `POST /reveal`  | Show the passphrase and keys | `200` and all credentials |
+| `POST /reveal`  | Show secrets and TLS details | `200` and the secrets     |
 | `POST /rotate`  | Change the master password   | `204`                     |
 | `POST /reset`   | Delete everything            | `204`                     |
 
@@ -807,13 +808,13 @@ storage.
 One certificate is used for all interfaces. It is not related to the
 encryption of the data, so replacing it is safe for the storage.
 
-The application does not renew certificates. Watch the **TLS certificate
-expires in** line in the Service GUI. When fewer than 30 days remain, a
+The application does not renew certificates. Use **Reveal credentials**
+in the Service GUI, or the `reveal` request, to check how many days
+remain until the certificate expires. When fewer than 30 days remain, a
 warning is also written to the log each time the container starts.
 
 If the certificate expires, the application keeps working, but browsers
-and clients will refuse to connect or will show warnings. The Service
-GUI will show the storage as not ready.
+and clients will refuse to connect or will show warnings.
 
 ### Replacing the certificate
 
@@ -887,21 +888,23 @@ Before initialization, all fields except `is_watchdog_alive` are
 `false`. If the secrets are disconnected, `is_versity_created` is also
 `false`.
 
-The response contains several more fields:
+The response also contains `unix_timestamp` and `timezone_name` for the
+current time in the container.
+
+TLS certificate details are not part of `health`. They are returned by
+`reveal` after the master password is accepted:
 
 | Field                | Meaning                                                          |
 |----------------------|------------------------------------------------------------------|
 | `is_tls_self_signed` | The certificate is self-signed                                   |
 | `tls_days_remaining` | Whole days until the certificate expires; negative if it has expired |
 | `tls_fingerprint`    | SHA-256 fingerprint of the certificate                           |
-| `unix_timestamp`     | Current time as a Unix timestamp                                 |
-| `timezone_name`      | Time zone of the container                                       |
 
 If the certificate cannot be read, the three TLS fields are `null`.
 
 > [!NOTE]
-> The request returns `200 OK` in any state. A monitoring system must
-> check the fields, not only the response code.
+> The `health` request returns `200 OK` in any state. A monitoring
+> system must check the fields, not only the response code.
 
 ## Viewing logs
 

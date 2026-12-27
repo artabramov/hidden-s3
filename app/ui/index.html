@@ -275,11 +275,6 @@
                 <strong id="watchdog">—</strong>
               </div>
 
-              <div class="list-group-item bg-transparent px-0 d-flex justify-content-between gap-2">
-                <span class="text-body-secondary">TLS certificate expires in</span>
-                <strong id="tls-expiry">—</strong>
-              </div>
-
             </div>
 
             <section id="credentials-panel"
@@ -312,6 +307,40 @@
                 </span>
 
                 <div id="secret-key" class="fw-semibold text-break"></div>
+
+              </div>
+
+              <div id="tls-fields" class="d-none">
+
+                <div class="mb-3">
+
+                  <span class="d-block small text-body-secondary mb-1">
+                    TLS self-signed
+                  </span>
+
+                  <div id="tls-self-signed" class="fw-semibold text-break"></div>
+
+                </div>
+
+                <div class="mb-3">
+
+                  <span class="d-block small text-body-secondary mb-1">
+                    TLS expires in
+                  </span>
+
+                  <div id="tls-expiry" class="fw-semibold text-break"></div>
+
+                </div>
+
+                <div class="mb-3">
+
+                  <span class="d-block small text-body-secondary mb-1">
+                    TLS fingerprint
+                  </span>
+
+                  <div id="tls-fingerprint" class="fw-semibold text-break"></div>
+
+                </div>
 
               </div>
 

@@ -101,9 +101,11 @@ management of `VersityGW` IAM users and bucket policies (see A01/A02/A06).
    when the storage state does not match.
 
 5. **`POST /gocryptfs/reveal`** returns the decrypted `gocryptfs`
-   passphrase together with the `VersityGW` root credentials to anyone
-   who presents the master password. This is an intentional recovery
-   path; the response must be treated as a live root secret.
+   passphrase together with the `VersityGW` root credentials and TLS
+   certificate details (self-signed status, remaining validity in days,
+   and SHA-256 fingerprint) to anyone who presents the master password.
+   This is an intentional recovery path; the response must be treated
+   as a live root secret.
 
 6. **`POST /gocryptfs/reset`** attempts to irreversibly delete the
    contents of the `cipherdir` and stored application secrets after
@@ -497,10 +499,11 @@ management of `VersityGW` IAM users and bucket policies (see A01/A02/A06).
 
 8. TLS certificate validity is checked at container startup. A warning
    is logged if the certificate has expired, is not yet valid, or
-   expires in fewer than 30 days. The `/gocryptfs/health` endpoint
+   expires in fewer than 30 days. The `/gocryptfs/reveal` endpoint
    exposes the certificate's SHA-256 fingerprint, remaining validity
-   in days, and self-signed status. Continuous monitoring, expiration
-   alerts, and certificate renewal are the operator's responsibility.
+   in days, and self-signed status after the master password is
+   accepted. Continuous monitoring, expiration alerts, and certificate
+   renewal are the operator's responsibility.
 
 ## A10: Mishandling of Exceptional Conditions
 

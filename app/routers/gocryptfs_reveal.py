@@ -45,18 +45,13 @@ async def gocryptfs_reveal_router(
 ) -> GocryptfsRevealResponse:
     """
     Decrypts the stored gocryptfs passphrase with the provided master
-    password and returns it together with the VersityGW root credentials.
-    On success, it executes the hooks registered for
-    `GOCRYPTFS_REVEAL_COMPLETED`; secrets are not passed to them.
+    password and returns it together with the VersityGW root credentials
+    and TLS certificate details. On success, it executes the hooks
+    registered for `GOCRYPTFS_REVEAL_COMPLETED`; secrets are not passed
+    to them.
     """
-    passphrase, versity_access_key, versity_secret_key = (
-        await gocryptfs_reveal(
+    return GocryptfsRevealResponse(
+        **await gocryptfs_reveal(
             master_password=data.master_password,
         )
-    )
-
-    return GocryptfsRevealResponse(
-        gocryptfs_passphrase=passphrase,
-        versity_access_key=versity_access_key,
-        versity_secret_key=versity_secret_key,
     )
