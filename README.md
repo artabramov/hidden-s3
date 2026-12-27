@@ -55,14 +55,16 @@ trusted environments. For custom installation, TLS certificates, and
 external secrets storage, see the [User Guide](./USER_GUIDE.md).
 
 Use the Service GUI to initialize and mount the encrypted storage, then
-open the S3 WebGUI with the root credentials shown during initialization:
+sign in to the S3 WebGUI with the root credentials shown during
+initialization to manage buckets, files, and user permissions:
 
 | Service GUI — [https://localhost:8081/](https://localhost:8081/)   | S3 WebGUI — [https://localhost:8080](https://localhost:8080)     |
 |--------------------------------------------------------------------|------------------------------------------------------------------|
 | [![Service GUI](./docs/img/rest-gui.png)](./docs/img/rest-gui.png) | [![S3 WebGUI](./docs/img/web-gui.png)](./docs/img/web-gui.png)   |
 
-The same capabilities are available over the Service API and the
-S3-compatible API:
+The same capabilities are available through the Service REST API and
+the S3-compatible API, allowing storage management and data access to be
+automated using scripts, command-line tools, and third-party applications.
 
 | Service API — [https://localhost:8081/docs](https://localhost:8081/docs) | S3 API — [https://localhost:9000](https://localhost:9000) |
 |--------------------------------------------------------------------------|-----------------------------------------------------------|
