@@ -173,7 +173,7 @@ function render() {
 
   defaultAction = null;
 
-  let description = "The Management API is unavailable.";
+  let description = "The REST API is unavailable.";
   let canOpen = false;
 
   if (health) {
