@@ -126,8 +126,9 @@ flowchart LR
     classDef blue fill:#07539c,color:#fff,stroke:#07539c,stroke-width:2px;
     classDef interface fill:#fff,color:#000,stroke:none;
 
-    class H,SECRETS,TLS blue;
+    class H,TLS blue;
     style STORAGE fill:#333333,color:#fff,stroke:#333333,stroke-width:2px;
+    style SECRETS fill:#333333,color:#fff,stroke:#333333,stroke-width:2px;
     class REST,S3,GUI interface;
 
     style EXT fill:none,stroke:#888,stroke-dasharray:5 5
