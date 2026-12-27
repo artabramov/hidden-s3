@@ -2,6 +2,7 @@
 
 ## [0.10.4] - 2026-12-27
 - Switched self-signed TLS certificate generation from **ECDSA P-256** to **P-384**. Updated **SECURITY.md**.
+- Added the application **version** to the **health** response and the Service GUI status list. Updated **USER_GUIDE.md** and **SECURITY.md**.
 - Updated **README.md** so Quick start and the architecture overview point to the Service GUI and distinguish it from the S3 WebGUI and the OpenAPI docs.
 - Updated the **GitHub Pages** screenshots for the Service GUI, OpenAPI docs, S3 WebGUI, and AWS CLI.
 - Changed the favicon on **GitHub Pages** and in the Service GUI.

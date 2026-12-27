@@ -121,11 +121,12 @@ management of `VersityGW` IAM users and bucket policies (see A01/A02/A06).
    `VersityGW` and are outside the scope of this application.
 
 8. The unauthenticated **`GET /gocryptfs/health`** endpoint returns
-   operational flags (cipherdir initialized and mounted, `VersityGW`
-   credentials present and process running, watchdog liveness) together
-   with the current Unix time and the host timezone name. It is useful
-   for orchestration and monitoring but assists reconnaissance if the
-   API is exposed; gate it at the network or proxy layer when needed.
+   the application version, operational flags (cipherdir initialized
+   and mounted, `VersityGW` credentials present and process running,
+   watchdog liveness), and the current Unix time with the host timezone
+   name. It is useful for orchestration and monitoring but assists
+   reconnaissance if the API is exposed; gate it at the network or
+   proxy layer when needed.
 
 ## A02: Security Misconfiguration
 

@@ -13,6 +13,9 @@ class GocryptfsHealthResponse(BaseModel):
         extra="forbid",
     )
 
+    version: str = Field(
+        description="Application version string.",
+    )
     is_cipherdir_created: bool = Field(
         description="Whether the gocryptfs cipherdir appears initialized.",
     )

@@ -11,6 +11,7 @@ from app.services.gocryptfs_health import (
     _timezone_name,
     gocryptfs_health,
 )
+from app.version import __version__
 
 
 class _Zone(tzinfo):
@@ -59,6 +60,7 @@ class TestGocryptfsHealth(unittest.IsolatedAsyncioTestCase):
                 self.assertEqual(
                     result,
                     {
+                        "version": __version__,
                         **flags,
                         "is_watchdog_alive": alive,
                         "unix_timestamp": int(_MOMENT.timestamp()),

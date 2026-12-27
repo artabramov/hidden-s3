@@ -429,6 +429,7 @@ the page shows the following:
 
 | Line                 | Expected value                  |
 |----------------------|---------------------------------|
+| Version              | The installed application version |
 | Storage initialized  | `No`                            |
 | Encrypted filesystem | `Not initialized`               |
 | S3 gateway           | `Stopped`                       |
@@ -881,13 +882,14 @@ GET https://localhost:8081/api/v1/gocryptfs/health
 
 | Field                  | Meaning                                            | Unmounted | Mounted |
 |------------------------|----------------------------------------------------|-----------|---------|
+| `version`              | Application version                                | any       | any     |
 | `is_cipherdir_created` | The encrypted storage is created                   | `true`    | `true`  |
 | `is_cipherdir_mounted` | The storage is unlocked                            | `false`   | `true`  |
 | `is_versity_created`   | The files with the S3 root credentials are available | `true`  | `true`  |
 | `is_versity_running`   | The S3 gateway is running                          | `false`   | `true`  |
 | `is_watchdog_alive`    | The watchdog has run recently                      | `true`    | `true`  |
 
-Before initialization, all fields except `is_watchdog_alive` are
+Before initialization, all boolean fields except `is_watchdog_alive` are
 `false`. If the secrets are disconnected, `is_versity_created` is also
 `false`.
 

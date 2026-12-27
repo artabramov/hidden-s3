@@ -20,6 +20,7 @@ class TestGocryptfsHealthRouter(unittest.IsolatedAsyncioTestCase):
 
     async def test_returns_health_snapshot(self):
         health = {
+            "version": "0.10.3",
             "is_cipherdir_created": True,
             "is_cipherdir_mounted": False,
             "is_versity_created": True,

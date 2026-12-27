@@ -11,6 +11,7 @@ from app.constants import WATCHDOG_HEARTBEAT_PATH
 from app.io import ismount
 from app.runtime.cipherdir import is_cipherdir_created
 from app.runtime.versity import is_versity_created, is_versity_running
+from app.version import __version__
 
 log = logging.getLogger(__name__)
 
@@ -19,10 +20,10 @@ async def gocryptfs_health() -> dict:
     """
     Return the current gocryptfs runtime status.
 
-    Suitable for client-side polling of cipherdir initialization,
-    mount state, VersityGW credentials and process state, and
-    watchdog liveness. The watchdog is considered alive if its
-    heartbeat is recent.
+    Suitable for client-side polling of the application version,
+    cipherdir initialization, mount state, VersityGW credentials and
+    process state, and watchdog liveness. The watchdog is considered
+    alive if its heartbeat is recent.
     """
     config = get_config()
 
@@ -44,6 +45,7 @@ async def gocryptfs_health() -> dict:
     now_local = _local_aware_now()
 
     return {
+        "version": __version__,
         "is_cipherdir_created": cipherdir_created,
         "is_cipherdir_mounted": cipherdir_mounted,
         "is_versity_created": versity_created,

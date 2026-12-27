@@ -178,12 +178,15 @@ function render() {
 
   if (health) {
     const {
+      version,
       is_cipherdir_created: created,
       is_cipherdir_mounted: mounted,
       is_versity_created: credentials,
       is_versity_running: running,
       is_watchdog_alive: watchdog
     } = health;
+
+    $("version").textContent = version || "—";
 
     $("filesystem").textContent = mounted
       ? "Mounted"
@@ -216,6 +219,7 @@ function render() {
 
   } else {
     for (const id of [
+      "version",
       "initialized",
       "filesystem",
       "gateway",
@@ -611,6 +615,7 @@ if (preview) {
   $("preview-notice").hidden = false;
 
   health = {
+    version: "0.0.0",
     is_cipherdir_created: true,
     is_cipherdir_mounted: false,
     is_versity_created: true,
