@@ -165,8 +165,6 @@ credentials. The master password itself is never stored anywhere.
   overview, key features, and architecture.
 - [GitHub repository](https://github.com/artabramov/hidden-s3) — source
   code, installation scripts, and documentation.
-- [Docker Hub](https://hub.docker.com/r/artabramov/hidden-s3) — prebuilt
-  image of the application.
 - [Security assessment](./SECURITY.md) — threat model and known
   limitations.
 - [GitHub Issues](https://github.com/artabramov/hidden-s3/issues) — bug
@@ -218,13 +216,7 @@ chmod +x entrypoint.sh
 ```
 
 Run all `make` commands in this guide from the project directory.
-
-> [!NOTE]
-> This guide installs from the source code. `make install` builds the
-> Docker image locally from the checked-out tree and does not pull from
-> [Docker Hub](https://hub.docker.com/r/artabramov/hidden-s3). A prebuilt
-> image is published there as `artabramov/hidden-s3:latest`. The Makefile,
-> `.env`, and other project files from the repository are still required.
+`make install` builds the Docker image locally from the checked-out tree.
 
 ## Quick installation
 
