@@ -176,6 +176,17 @@ a:has(> .screenshot) {
   max-width: none;
 }
 
+.hero-quickstart code {
+  display: inline-block;
+  padding: 0.55rem 1rem;
+  font-size: 1.05rem;
+  font-weight: 600;
+  color: #666;
+  background: #f1f3f5;
+  border: 1px solid #dee2e6;
+  border-radius: 0.35rem;
+}
+
 .hero-subtitle > div {
   white-space: nowrap;
 }

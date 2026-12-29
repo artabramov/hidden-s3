@@ -54,9 +54,10 @@ make install FORCE=1
 trusted environments. For custom installation, TLS certificates, and
 external secrets storage, see the [User Guide](./USER_GUIDE.md).
 
-Use the Service GUI to initialize and mount the encrypted storage, then
-sign in to the S3 WebGUI with the root credentials shown during
-initialization to manage buckets, files, and user permissions:
+Once the installation is complete, use the Service GUI to initialize
+and mount the encrypted storage. Then sign in to the S3 WebGUI with
+the root credentials shown during initialization to manage buckets,
+files, and user permissions:
 
 | Service GUI — [https://localhost:8081/](https://localhost:8081/)   | S3 WebGUI — [https://localhost:8080](https://localhost:8080)     |
 |--------------------------------------------------------------------|------------------------------------------------------------------|

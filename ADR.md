@@ -1,6 +1,6 @@
 # ADR Registry
 
-This file indexes architecture decisions referenced in code through
+This file indexes architectural decisions referenced in code through
 `NOTE (ADR-XX)` comments. The source of truth is the code. Use global
 search across the project for details.
 

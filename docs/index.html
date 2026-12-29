@@ -39,10 +39,10 @@
               <a class="nav-link" href="https://github.com/artabramov/hidden-s3/blob/master/USER_GUIDE.md" target="_blank" rel="noopener noreferrer">User Guide</a>
             </li>
             <li class="nav-item">
-              <a class="nav-link" href="https://github.com/artabramov/hidden-s3/blob/master/ADR.md" target="_blank" rel="noopener noreferrer">Architecture Decisions</a>
+              <a class="nav-link" href="https://github.com/artabramov/hidden-s3/blob/master/ADR.md" target="_blank" rel="noopener noreferrer">Architectural Decisions</a>
             </li>
             <li class="nav-item">
-              <a class="nav-link" href="https://github.com/artabramov/hidden-s3/blob/master/SECURITY.md" target="_blank" rel="noopener noreferrer">OWASP-based assessment</a>
+              <a class="nav-link" href="https://github.com/artabramov/hidden-s3/blob/master/SECURITY.md" target="_blank" rel="noopener noreferrer">OWASP-Based Assessment</a>
             </li>
             <li class="nav-item">
               <a class="nav-link" href="https://github.com/artabramov/hidden-s3/blob/master/CHANGELOG.md" target="_blank" rel="noopener noreferrer">Changelog</a>
@@ -79,6 +79,13 @@
       </div>
     </div>
 
+    <div class="d-flex justify-content-center mb-5 px-3">
+      <div class="hero-quickstart text-center">
+        <code>> make install FORCE=1</code>
+        <div class="small text-muted mt-2">Quick start — one command.</div>
+      </div>
+    </div>
+
     <div class="container mb-12">
       <div class="row justify-content-center g-3">
         <div class="col-auto text-center mt-3">
@@ -86,8 +93,7 @@
             <iconify-icon icon="bxl:github" noobserver></iconify-icon> Get Started
           </a>
           <div class="small text-muted mt-2">
-            Explore the source<br>
-            code on GitHub.
+            Install and run in minutes.
           </div>
         </div>
 
@@ -96,8 +102,7 @@
             <iconify-icon icon="mdi:book-open-blank-variant" noobserver></iconify-icon> User Guide
           </a>
           <div class="small text-muted mt-2">
-            Learn how to install<br>
-            and use the project.
+            Explore advanced options.
           </div>
         </div>
       </div>
@@ -209,9 +214,9 @@
     </div>
 
     <div class="d-flex justify-content-center mb-5">
-      <div class="fs-4 text-center" style="max-width: 20em;">
-        Losing control of the storage should never mean surrendering
-        the data it contains.
+      <div class="fs-4 text-center" style="max-width: 24em;">
+        The primary goal of the app is to keep data private,
+        even if the storage falls into the wrong hands.
       </div>
     </div>
 
@@ -220,14 +225,13 @@
         <div class="col-12 col-sm-6 col-md-3 text-start mb-5 mt-3">
           <i class="bi bi-shield-lock fs-1"></i>
           <div class="fs-4 fw-bold lh-sm mt-2 mb-2">
-            Protection<br>
+            Security<br>
             by design
           </div>
           <div>
-            Data protection lies at the core of the architecture,
-            governing every stage of the storage lifecycle, from
-            writing and encrypting data to granting and revoking
-            access.
+            The entire architecture is built around data confidentiality,
+            governing every stage of the storage lifecycle, from writing
+            and encrypting data to granting and revoking access.
           </div>
         </div>
         <div class="col-12 col-sm-6 col-md-3 text-start mb-5 mt-3">
@@ -341,10 +345,10 @@
       </div>
 
       <div class="d-flex justify-content-center mb-5">
-        <div class="fs-4 text-center" style="max-width: 34em;">
-          S3 objects are stored as regular files within an encrypted
-          filesystem, allowing independent recovery without the app or
-          proprietary conversion tools.
+        <div class="fs-4 text-center" style="max-width: 32em;">
+          Within an encrypted filesystem, S3 objects are stored as
+          regular files and can be accessed independently of the app
+          with the required secrets.
         </div>
       </div>
 
@@ -357,11 +361,12 @@
               volume
             </div>
             <div>
-              The cipherdir volume contains encrypted S3 objects and IAM
-              data. It can be backed up without decryption and mounted
-              independently using gocryptfs and the original passphrase,
-              providing access to files through a standard POSIX
-              filesystem.
+              The cipherdir volume stores S3 objects and IAM data within
+              an encrypted filesystem, so it can be backed up as is,
+              without additional encryption. With the secrets and master
+              password, the encrypted filesystem can be mounted
+              independently of the app, providing access to its contents
+              through a standard POSIX filesystem.
             </div>
           </div>
           <div class="col-12 col-sm-6 col-md-3 text-start mb-5 mt-3">
@@ -608,7 +613,7 @@
           <div class="col-12 col-sm-6 col-md-3 text-start mb-5 mt-3">
             <i class="bi bi-card-checklist fs-1"></i>
             <div class="fs-4 fw-bold lh-sm mt-2 mb-2">
-              Architecture<br>
+              Architectural<br>
               decisions
             </div>
             <div class="mb-2">
@@ -918,7 +923,7 @@
             <div class="text-secondary">
             <a href="https://github.com/artabramov/hidden-s3/blob/master/ADR.md" target="_blank" class="link-light text-decoration-none">
                 ADR
-              </a> — architecture decisions
+              </a> — architectural decisions
             </div>
             <div class="text-secondary">
               <a href="https://github.com/artabramov/hidden-s3/blob/master/SECURITY.md" target="_blank" class="link-light text-decoration-none">
