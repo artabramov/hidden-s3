@@ -61,7 +61,7 @@ files, and user permissions:
 
 | Service GUI — [https://localhost:8081/](https://localhost:8081/)   | S3 WebGUI — [https://localhost:8080](https://localhost:8080)     |
 |--------------------------------------------------------------------|------------------------------------------------------------------|
-| [![Service GUI](./docs/img/rest-gui.png)](./docs/img/rest-gui.png) | [![S3 WebGUI](./docs/img/web-gui.png)](./docs/img/web-gui.png)   |
+| [![Service GUI](./docs/img/ui-3.png)](./docs/img/ui-3.png) | [![S3 WebGUI](./docs/img/web-gui.png)](./docs/img/web-gui.png)   |
 
 The same capabilities are available through the Service REST API and
 the S3-compatible API, allowing storage management and data access to be
