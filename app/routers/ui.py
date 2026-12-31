@@ -14,3 +14,19 @@ async def management_ui():
         UI_DIR / "index.html",
         media_type="text/html",
     )
+
+
+@router.get("/favicon.svg", include_in_schema=False)
+async def management_ui_favicon():
+    return FileResponse(
+        UI_DIR / "favicon.svg",
+        media_type="image/svg+xml",
+    )
+
+
+@router.get("/script.js", include_in_schema=False)
+async def management_ui_script():
+    return FileResponse(
+        UI_DIR / "script.js",
+        media_type="text/javascript",
+    )

@@ -1,5 +1,10 @@
 # Changelog
 
+## [0.10.5] - 2026-12-31
+- Rebuilt the **Service GUI** on **Bootstrap 6**: drawers for initialize, mount, unmount, reveal, rotate, and reset; state-aware status copy; and an **Explore storage** link to the S3 WebGUI when storage is mounted.
+- Updated the **GitHub Pages** landing page, including new Service GUI screenshots and carousel indicators.
+- Added a **standard S3 vs Hidden S3** comparison diagram (**docs/img/s3-vs-hidden.png**).
+
 ## [0.10.4] - 2026-12-27
 - Switched self-signed TLS certificate generation from **ECDSA P-256** to **P-384**. Updated **SECURITY.md**.
 - Added the application **version** to the **health** response and the Service GUI status list. Updated **USER_GUIDE.md** and **SECURITY.md**.

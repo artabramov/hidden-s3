@@ -3,7 +3,8 @@
   <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Hidden</title>
+    <meta name="description" content="Hidden S3 is self-hosted S3-compatible object storage with filesystem-level encryption, detachable secrets, and master password protection for sensitive data.">
+    <title>Hidden S3 — Encrypted self-hosted S3-compatible object storage</title>
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0-alpha1/dist/css/bootstrap.min.css" rel="stylesheet">
     <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons/font/bootstrap-icons.css" rel="stylesheet">
     <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -62,7 +63,12 @@
     </nav>
 
     <div class="hero container-fluid d-flex justify-content-center">
-      <img src="img/hidden.png" class="img-fluid" style="width: 100%; max-width: 32em;" loading="lazy">
+      <img
+        src="img/hidden.png"
+        class="img-fluid"
+        style="width: 100%; max-width: 32em;"
+        alt="Hidden S3"
+      >
     </div>
     <div class="hero-floor mb-4"></div>
 
@@ -81,7 +87,7 @@
 
     <div class="d-flex justify-content-center mb-5 px-3">
       <div class="hero-quickstart text-center">
-        <code>> make install FORCE=1</code>
+        <code class="user-select-none">&gt; make install FORCE=1</code>
         <div class="small text-muted mt-2">Quick start — one command.</div>
       </div>
     </div>
@@ -111,97 +117,33 @@
     <div class="band-dark bg-dark text-light pt-4 pb-5 mb-12">
       <div class="text-center mb-2 mt-5">
         <div class="display-5">
-          S3 versus Hidden S3
+          Data security above all else
         </div>
       </div>
       <div class="d-flex justify-content-center mb-5">
-        <div class="fs-4 text-center" style="max-width: 18em;">
-          The same S3 interface, but an entirely different approach
-          to securing data.
+        <div class="fs-4 text-center" style="max-width: 24em;">
+          The app is designed to keep sensitive data private even if the storage itself falls into the wrong hands.
         </div>
       </div>
       <div class="container pb-5">
         <div class="row justify-content-center">
-          <div class="col-12 col-sm-6 col-md-4 text-start mb-4">
-            <div class="fs-4 fw-bold lh-sm text-center">
-              Standard S3
+          <div class="col-12 col-sm-6 col-md-3 text-start mb-5 mt-3">
+            <i class="bi bi-shield-lock fs-1"></i>
+            <div class="fs-4 fw-bold lh-sm mt-2 mb-2">
+              Physical access
+            </div>
+            <div>
+              A stolen disk or a copy of the storage volume reveals no plaintext file contents, filenames, or IAM data. All remain encrypted independently of the S3 service.
             </div>
           </div>
-          <div class="col-12 col-sm-6 col-md-4 text-start mb-4">
-            <div class="fs-4 fw-bold lh-sm text-center">
-              Hidden S3
+          <div class="col-12 col-sm-6 col-md-3 text-start mb-5 mt-3">
+            <i class="bi bi-key fs-1"></i>
+            <div class="fs-4 fw-bold lh-sm mt-2 mb-2">
+              Privileged access
             </div>
-          </div>
-        </div>
-        <div class="row justify-content-center">
-          <div class="col-12 col-sm-6 col-md-4 mb-3 pb-3 border-bottom border-secondary">
-            Encryption at rest depends on the capabilities and
-            configuration of the S3 service.
-          </div>
-          <div class="col-12 col-sm-6 col-md-4 mb-3 pb-3 border-bottom border-secondary">
-            Encryption is part of the storage architecture and is always
-            performed below the S3 service as files are written to the
-            underlying filesystem.
-          </div>
-        </div>
-        <div class="row justify-content-center">
-          <div class="col-12 col-sm-6 col-md-4 mb-3 pb-3 border-bottom border-secondary">
-            Object contents are encrypted, while filenames, metadata,
-            IAM data, and internal service data may require separate
-            protection.
-          </div>
-          <div class="col-12 col-sm-6 col-md-4 mb-3 pb-3 border-bottom border-secondary">
-            Object contents, filenames, file-based metadata, IAM data,
-            and internal S3 service data are all encrypted within the
-            same underlying filesystem.
-          </div>
-        </div>
-        <div class="row justify-content-center">
-          <div class="col-12 col-sm-6 col-md-4 mb-3 pb-3 border-bottom border-secondary">
-            Encryption keys are typically managed by the S3 service or
-            an external key management system (KMS).
-          </div>
-          <div class="col-12 col-sm-6 col-md-4 mb-3 pb-3 border-bottom border-secondary">
-            Encryption keys are managed independently of the S3 service.
-            Unlocking the storage requires both the detachable secrets
-            and the master password.
-          </div>
-        </div>
-        <div class="row justify-content-center">
-          <div class="col-12 col-sm-6 col-md-4 mb-3 pb-3 border-bottom border-secondary">
-            Objects may be split into fragments or stored in
-            implementation-specific formats, without preserving
-            the original files and directory structure.
-          </div>
-          <div class="col-12 col-sm-6 col-md-4 mb-3 pb-3 border-bottom border-secondary">
-            Within the encrypted filesystem, objects are stored as
-            regular POSIX files, preserving their original directory
-            structure.
-          </div>
-        </div>
-        <div class="row justify-content-center">
-          <div class="col-12 col-sm-6 col-md-4 mb-3 pb-3 border-bottom border-secondary">
-            Importing existing data typically requires S3-compatible
-            tools or scripts to upload files and recreate their
-            directory structure.
-          </div>
-          <div class="col-12 col-sm-6 col-md-4 mb-3 pb-3 border-bottom border-secondary">
-            Existing files can be copied directly into the mounted
-            filesystem inside the container, preserving their directory
-            structure without S3-specific import tools.
-          </div>
-        </div>
-        <div class="row justify-content-center">
-          <div class="col-12 col-sm-6 col-md-4">
-            If the S3 service fails, access to encrypted objects may
-            be lost until the service is restored or an alternative
-            recovery method is available.
-          </div>
-          <div class="col-12 col-sm-6 col-md-4">
-            In an emergency, the master password can be used to decrypt
-            the filesystem passphrase stored in the secrets volume and
-            mount the storage directly with gocryptfs, without the
-            S3 gateway.
+            <div>
+              Even S3 root credentials cannot unlock the encrypted filesystem. Once the storage is unmounted, restoring access requires both the detachable secrets and the master password.
+            </div>
           </div>
         </div>
       </div>
@@ -209,51 +151,151 @@
 
     <div class="text-center mb-2">
       <div class="display-5">
-        Protected at any cost
+        S3 versus Hidden S3
       </div>
     </div>
 
     <div class="d-flex justify-content-center mb-5">
-      <div class="fs-4 text-center" style="max-width: 24em;">
-        The primary goal of the app is to keep data private,
-        even if the storage falls into the wrong hands.
+      <div class="fs-4 text-center" style="max-width: 18em;">
+        The same S3 interface, but an entirely different approach
+        to securing data.
       </div>
     </div>
 
+    <div class="container mb-4">
+      <div class="row justify-content-center">
+        <div class="col-12 col-sm-6 col-md-4 text-start">
+          <div class="fs-4 fw-bold lh-sm text-center">
+            Standard S3
+          </div>
+          <div class="text-center">
+            Server-side encryption (SSE-S3)
+          </div>
+        </div>
+        <div class="col-12 col-sm-6 col-md-4 text-start">
+          <div class="fs-4 fw-bold lh-sm text-center">
+            Hidden S3
+          </div>
+          <div class="text-center">
+            Filesystem-level encryption
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="container-fluid d-flex justify-content-center mb-4">
+      <img
+        src="img/s3-vs-hidden.png"
+        class="img-fluid"
+        style="width: 100%; max-width: 58em;"
+        loading="lazy"
+        alt="Comparison of S3 server-side encryption and Hidden S3 filesystem-level encryption"
+      >
+    </div>
     <div class="container mb-12">
       <div class="row justify-content-center">
-        <div class="col-12 col-sm-6 col-md-3 text-start mb-5 mt-3">
-          <i class="bi bi-shield-lock fs-1"></i>
-          <div class="fs-4 fw-bold lh-sm mt-2 mb-2">
-            Security<br>
-            by design
-          </div>
-          <div>
-            The entire architecture is built around data confidentiality,
-            governing every stage of the storage lifecycle, from writing
-            and encrypting data to granting and revoking access.
-          </div>
+        <div class="col-12 col-sm-6 col-md-4 mb-3 pb-3 border-bottom border-secondary">
+          Encryption is performed by the S3 service itself as
+          objects are written to the underlying storage.
         </div>
-        <div class="col-12 col-sm-6 col-md-3 text-start mb-5 mt-3">
-          <i class="bi bi-key fs-1"></i>
-          <div class="fs-4 fw-bold lh-sm mt-2 mb-2">
-            No keys,<br>
-            no data
-          </div>
-          <div>
-            Unlocking the storage requires both the secrets and the
-            master password. Losing either prevents access to the data.
-            There are no built-in recovery mechanisms or encryption
-            bypasses.
-          </div>
+        <div class="col-12 col-sm-6 col-md-4 mb-3 pb-3 border-bottom border-secondary">
+          Encryption is performed at the filesystem level,
+          independently of the S3 gateway, its configuration,
+          and access policies.
+        </div>
+      </div>
+      <div class="row justify-content-center">
+        <div class="col-12 col-sm-6 col-md-4 mb-3 pb-3 border-bottom border-secondary">
+          Server-side encryption covers object contents.
+          Object names, metadata, IAM data, and internal service
+          data fall outside the scope of SSE-S3.
+        </div>
+        <div class="col-12 col-sm-6 col-md-4 mb-3 pb-3 border-bottom border-secondary">
+          Object contents, filenames, file-based metadata, IAM data,
+          and internal S3 service data are encrypted within the
+          same underlying filesystem.
+        </div>
+      </div>
+      <div class="row justify-content-center">
+        <div class="col-12 col-sm-6 col-md-4 mb-3 pb-3 border-bottom border-secondary">
+          Encryption keys are managed by the S3 service.
+          SSE-S3 provides no mechanism for users to physically
+          separate encryption keys from the service.
+        </div>
+        <div class="col-12 col-sm-6 col-md-4 mb-3 pb-3 border-bottom border-secondary">
+          Encryption secrets are managed independently of the S3
+          gateway and can be stored on removable media or a
+          separate remote host. The secrets themselves are
+          protected by a master password.
+        </div>
+      </div>
+      <div class="row justify-content-center">
+        <div class="col-12 col-sm-6 col-md-4 mb-3 pb-3 border-bottom border-secondary">
+          Objects are automatically decrypted on authorized read
+          requests. Compromised S3 credentials may expose data
+          within the permissions granted to those credentials.
+        </div>
+        <div class="col-12 col-sm-6 col-md-4 mb-3 pb-3 border-bottom border-secondary">
+          S3 credentials grant access only while the storage is
+          mounted. Even S3 root credentials cannot unlock the
+          storage without the detachable secrets and the master
+          password.
+        </div>
+      </div>
+      <div class="row justify-content-center">
+        <div class="col-12 col-sm-6 col-md-4 mb-3 pb-3 border-bottom border-secondary">
+          SSE-S3 does not automatically suspend access to encrypted
+          objects when an external source of secrets becomes unavailable.
+        </div>
+        <div class="col-12 col-sm-6 col-md-4 mb-3 pb-3 border-bottom border-secondary">
+          A watchdog continuously monitors the availability of
+          the secrets. If they become unavailable, it automatically
+          stops the S3 gateway and unmounts the encrypted filesystem.
+        </div>
+      </div>
+      <div class="row justify-content-center">
+        <div class="col-12 col-sm-6 col-md-4 mb-3 pb-3 border-bottom border-secondary">
+          The underlying storage layout depends on the S3 implementation.
+          Objects may be stored in fragments or implementation-specific
+          formats without preserving the original directory structure.
+        </div>
+        <div class="col-12 col-sm-6 col-md-4 mb-3 pb-3 border-bottom border-secondary">
+          Within the encrypted filesystem, objects are stored as
+          regular POSIX files, preserving their original directory
+          structure.
+        </div>
+      </div>
+      <div class="row justify-content-center">
+        <div class="col-12 col-sm-6 col-md-4 mb-3 pb-3 border-bottom border-secondary">
+          Importing existing data typically requires S3-compatible
+          tools or scripts to upload files and recreate their
+          directory structure.
+        </div>
+        <div class="col-12 col-sm-6 col-md-4 mb-3 pb-3 border-bottom border-secondary">
+          Existing files can be copied directly into the mounted
+          filesystem inside the container, preserving their directory
+          structure without S3-specific import tools.
+        </div>
+      </div>
+      <div class="row justify-content-center">
+        <div class="col-12 col-sm-6 col-md-4">
+          Access to encrypted objects depends on the availability
+          of the S3 service. SSE-S3 provides no mechanism for
+          independently decrypting and mounting the underlying
+          storage.
+        </div>
+        <div class="col-12 col-sm-6 col-md-4">
+          In an emergency, the master password can be used to decrypt
+          the filesystem passphrase stored in the secrets volume and
+          mount the storage directly with gocryptfs, without the S3
+          gateway or the app.
         </div>
       </div>
     </div>
-
     <div class="band-light">
       <div class="text-center mb-2">
         <div class="display-5">
-          The mechanics of data protection
+          Four pillars of data protection
         </div>
       </div>
 
@@ -334,7 +376,13 @@
     </div>
 
     <div class="container-fluid d-flex justify-content-center mb-12">
-      <img src="img/schema.png" class="img-fluid" style="width: 100%; max-width: 58em;" loading="lazy">
+      <img
+        src="img/schema.png"
+        class="img-fluid"
+        style="width: 100%; max-width: 58em;"
+        loading="lazy"
+        alt="Hidden S3 architecture showing external volumes, container internals, and HTTPS interfaces"
+      >
     </div>
 
     <div class="band-light">
@@ -345,10 +393,9 @@
       </div>
 
       <div class="d-flex justify-content-center mb-5">
-        <div class="fs-4 text-center" style="max-width: 32em;">
-          Within an encrypted filesystem, S3 objects are stored as
-          regular files and can be accessed independently of the app
-          with the required secrets.
+        <div class="fs-4 text-center" style="max-width: 22em;">
+          The use of external volumes keeps all persistent
+          data independent of the app and its lifecycle.
         </div>
       </div>
 
@@ -363,8 +410,8 @@
             <div>
               The cipherdir volume stores S3 objects and IAM data within
               an encrypted filesystem, so it can be backed up as is,
-              without additional encryption. With the secrets and master
-              password, the encrypted filesystem can be mounted
+              without decrypting its contents. With the secrets and
+              master password, the encrypted filesystem can be mounted
               independently of the app, providing access to its contents
               through a standard POSIX filesystem.
             </div>
@@ -402,13 +449,15 @@
 
     <div class="text-center mb-2">
       <div class="display-5">
-        Controlled access to data
+        Access without filesystem exposure
       </div>
     </div>
     
     <div class="d-flex justify-content-center mb-5">
-      <div class="fs-4 text-center" style="max-width: 30em;">
-        The service layer manages the cipherdir volume, while S3 interfaces remain available only when the encrypted filesystem is mounted.
+      <div class="fs-4 text-center" style="max-width: 32em;">
+        Dedicated external interfaces separate storage lifecycle
+        management from S3 data access, with all communication
+        secured over HTTPS.
       </div>
     </div>
 
@@ -418,17 +467,62 @@
           <div class="mb-3">
             <div id="managementCarousel" class="carousel slide"
                 data-bs-ride="carousel" data-bs-interval="4000">
+              <div class="carousel-indicators">
+                <button type="button" data-bs-target="#managementCarousel" data-bs-slide-to="0" class="active" aria-current="true" aria-label="Slide 1"></button>
+                <button type="button" data-bs-target="#managementCarousel" data-bs-slide-to="1" aria-label="Slide 2"></button>
+                <button type="button" data-bs-target="#managementCarousel" data-bs-slide-to="2" aria-label="Slide 3"></button>
+                <button type="button" data-bs-target="#managementCarousel" data-bs-slide-to="3" aria-label="Slide 4"></button>
+                <button type="button" data-bs-target="#managementCarousel" data-bs-slide-to="4" aria-label="Slide 5"></button>
+              </div>
               <div class="carousel-inner">
                 <div class="carousel-item active">
-                  <a href="img/rest-api.png" target="_blank" rel="noopener noreferrer">
-                    <img src="img/rest-api.png" class="d-block w-100 screenshot"
-                        alt="REST API" loading="lazy">
+                  <a href="img/ui-1.png" target="_blank" rel="noopener noreferrer">
+                    <img
+                      src="img/ui-1.png"
+                      class="d-block w-100 screenshot"
+                      loading="lazy"
+                      alt="Hidden S3 storage management interface"
+                    >
                   </a>
                 </div>
                 <div class="carousel-item">
-                  <a href="img/rest-gui.png" target="_blank" rel="noopener noreferrer">
-                    <img src="img/rest-gui.png" class="d-block w-100 screenshot"
-                        alt="Service GUI" loading="lazy">
+                  <a href="img/ui-2.png" target="_blank" rel="noopener noreferrer">
+                    <img
+                      src="img/ui-2.png"
+                      class="d-block w-100 screenshot"
+                      loading="lazy"
+                      alt="Hidden S3 storage management interface"
+                    >
+                  </a>
+                </div>
+                <div class="carousel-item">
+                  <a href="img/ui-3.png" target="_blank" rel="noopener noreferrer">
+                    <img
+                      src="img/ui-3.png"
+                      class="d-block w-100 screenshot"
+                      loading="lazy"
+                      alt="Hidden S3 storage management interface"
+                    >
+                  </a>
+                </div>
+                <div class="carousel-item">
+                  <a href="img/ui-4.png" target="_blank" rel="noopener noreferrer">
+                    <img
+                      src="img/ui-4.png"
+                      class="d-block w-100 screenshot"
+                      loading="lazy"
+                      alt="Hidden S3 storage management interface"
+                    >
+                  </a>
+                </div>
+                <div class="carousel-item">
+                  <a href="img/rest-api.png" target="_blank" rel="noopener noreferrer">
+                    <img
+                      src="img/rest-api.png"
+                      class="d-block w-100 screenshot"
+                      loading="lazy"
+                      alt="Hidden S3 management REST API documentation"
+                    >
                   </a>
                 </div>
               </div>
@@ -446,7 +540,12 @@
         <div class="col-12 col-sm-6 col-md-3 mx-4 text-start">
           <div class="mb-3">
             <a href="img/web-gui.png" target="_blank" rel="noopener noreferrer">
-              <img src="img/web-gui.png" class="img-fluid screenshot" loading="lazy">
+              <img
+                src="img/web-gui.png"
+                class="img-fluid screenshot"
+                loading="lazy"
+                alt="S3 WebGUI for managing buckets, objects, and user permissions"
+              >
             </a>
           </div>
           <div class="fs-4 fw-bold lh-sm">
@@ -460,7 +559,12 @@
         <div class="col-12 col-sm-6 col-md-3 mx-4 text-start">
           <div class="mb-3">
             <a href="img/s3-api.png" target="_blank" rel="noopener noreferrer">
-              <img src="img/s3-api.png" class="img-fluid screenshot" loading="lazy">
+              <img
+                src="img/s3-api.png"
+                class="img-fluid screenshot"
+                loading="lazy"
+                alt="Accessing Hidden S3 through the S3-compatible API"
+              >
             </a>
           </div>
           <div class="fs-4 fw-bold lh-sm">
@@ -478,13 +582,13 @@
 
       <div class="text-center mb-2 mt-4">
         <div class="display-5">
-          Everything stays where it belongs
+          Operation without external dependencies
         </div>
       </div>
       <div class="d-flex justify-content-center mb-5">
-        <div class="fs-4 text-center" style="max-width: 25em;">
-          Self-hosted by design, the app operates independently of
-          external platforms and third-party services.
+        <div class="fs-4 text-center" style="max-width: 28em;">
+          Once installed, the app operates independently of internet
+          connectivity, external platforms, and third-party services.
         </div>
       </div>
       
@@ -494,13 +598,13 @@
           <div class="col-12 col-sm-6 col-md-3 mb-5">
             <i class="bi bi-safe  fs-1"></i>
             <div class="fs-4 fw-bold lh-sm mt-2 mb-2">
-              Isolated<br>
-              environment
+              Offline<br>
+              operation
             </div>
             <div>
-              Once installed, the app can operate without internet
-              access, making it suitable for private networks with
-              strict security policies.
+              The app can run entirely within a private network, making
+              it suitable for environments with restricted or no internet
+              access.
             </div>
           </div>
 
@@ -511,9 +615,8 @@
               exposure
             </div>
             <div>
-              There are no AI integrations or connections to related
-              platforms. Files are never shared with remote AI services
-              for analysis or processing.
+              The app has no AI integrations and never sends files to
+              external AI services for analysis or processing.
             </div>
           </div>
 
@@ -549,15 +652,15 @@
 
     <div class="text-center mb-2">
       <div class="display-5">
-        The technologies behind the app
+        Built on open-source technologies
       </div>
     </div>
     
     <div class="d-flex justify-content-center mb-5">
-      <div class="fs-4 text-center" style="max-width: 36em;">
-        The app is based on three open-source technologies that provide
-        S3 object storage, transparent filesystem encryption, and secure
-        lifecycle management.
+      <div class="fs-4 text-center" style="max-width: 35em;">
+        Three open-source components work together to provide
+        S3-compatible storage, transparent filesystem encryption,
+        and storage lifecycle management.
       </div>
     </div>
 
@@ -565,29 +668,44 @@
       <div class="row justify-content-center">
         <div class="col-12 col-sm-6 col-md-3 text-start mb-5 me-3">
           <div class="mx-4">
-            <img src="img/versity.png" class="w-100">
+            <img
+              src="img/versity.png"
+              class="w-100"
+              loading="lazy"
+              alt="VersityGW"
+            >
           </div>
           <div class="mt-2">
-            The S3 API manages objects that are mapped to files
-            through the underlying filesystem backend.
+            Provides the S3 API, IAM, and S3 WebGUI, mapping objects
+            to regular files through its POSIX backend.
           </div>
         </div>
         <div class="col-12 col-sm-6 col-md-3 text-start mb-5 me-3">
           <div class="mx-4">
-            <img src="img/gocryptfs.png" class="w-100">
+            <img
+              src="img/gocryptfs.png"
+              class="w-100"
+              loading="lazy"
+              alt="gocryptfs"
+            >
           </div>
           <div class="mt-2">
-            The POSIX backend operates inside a mounted FUSE
-            filesystem, where all data is transparently encrypted.
+            Transparently encrypts file contents and filenames through
+            a FUSE filesystem, independently of the S3 gateway.
           </div>
         </div>
         <div class="col-12 col-sm-6 col-md-3 text-start mb-5 me-3">
           <div class="mx-4">
-            <img src="img/fastapi.png" class="w-100">
+            <img
+              src="img/fastapi.png"
+              class="w-100"
+              loading="lazy"
+              alt="FastAPI"
+            >
           </div>
           <div class="mt-2">
-            The REST API controls the encrypted filesystem lifecycle,
-            including initialization, mounting, and unmounting.
+            Powers the management REST API for storage initialization,
+            mounting, unmounting, and runtime monitoring.
           </div>
         </div>
       </div>
@@ -601,10 +719,10 @@
       </div>
 
       <div class="d-flex justify-content-center mb-5">
-        <div class="fs-4 text-center" style="max-width: 31em;">
-          The app is built to be examined, not taken on trust.
-          All design decisions and security assumptions
-          are open to review.
+        <div class="fs-4 text-center" style="max-width: 30em;">
+          Architectural decisions, security measures, and known
+          limitations are publicly documented and available for
+          independent review.
         </div>
       </div>
 
@@ -617,9 +735,9 @@
               decisions
             </div>
             <div class="mb-2">
-              Key architectural decisions are documented and referenced
-              directly in the source code, explaining how the app works
-              and why it was designed that way.
+              Key design decisions are documented alongside their
+              rationale and referenced directly in the source code,
+              making it easier to understand how the app works and why.
             </div>
             <div>
               <a href="https://github.com/artabramov/hidden-s3/blob/master/ADR.md" target="_blank" rel="noopener noreferrer" class="text-decoration-none">
@@ -634,9 +752,9 @@
               assessment
             </div>
             <div class="mb-2">
-              The implementation is assessed against the OWASP Top 10,
-              with documented security measures, threat model, known
-              limitations, and potential risks.
+              An OWASP Top 10 self-assessment examines the implementation,
+              covering the threat model, security measures, known limitations,
+              and potential risks.
             </div>
             <div>
               <a href="https://github.com/artabramov/hidden-s3/blob/master/SECURITY.md" target="_blank" rel="noopener noreferrer" class="text-decoration-none">
@@ -650,14 +768,14 @@
 
     <div class="text-center mb-2">
       <div class="display-5">
-        Common use cases
+        Real-world use cases
       </div>
     </div>
     
     <div class="d-flex justify-content-center mb-5">
-      <div class="fs-4 text-center" style="max-width: 32em;">
-        Designed for sensitive data that requires independent encryption,
-        controlled access, and storage on privately managed infrastructure.
+      <div class="fs-4 text-center" style="max-width: 30em;">
+        From personal files to business-critical data, the app keeps
+        everything encrypted and accessible only when needed.
       </div>
     </div>
 
@@ -669,8 +787,9 @@
             vault
           </div>
           <div class="mt-2">
-            Keep personal and confidential files encrypted, with full
-            control over where data is stored and who can access it.
+            Store confidential documents, personal records, and
+            sensitive files in encrypted storage that can be unlocked
+            only when needed.
           </div>
         </div>
         <div class="col-12 col-sm-6 col-md-2 text-start mb-5">
@@ -679,8 +798,8 @@
             data sharing
           </div>
           <div class="mt-2">
-            Share sensitive files with authorized users while keeping
-            the storage inaccessible when not in use.
+            Share files with authorized users through S3 access policies
+            while retaining control over when the storage is available.
           </div>
         </div>
         <div class="col-12 col-sm-6 col-md-2 text-start mb-5">
@@ -689,8 +808,8 @@
             and archives
           </div>
           <div class="mt-2">
-            Store backups and long-term archives with encryption
-            at rest and controlled access to sensitive data.
+            Store encrypted backups and long-term archives, keeping the
+            filesystem unmounted between backup and recovery operations.
           </div>
         </div>
         <div class="col-12 col-sm-6 col-md-2 text-start mb-5">
@@ -699,8 +818,9 @@
             applications
           </div>
           <div class="mt-2">
-            Store sensitive ERP and CRM documents and attachments
-            without relying on external cloud providers.
+            Provide encrypted S3-compatible storage for business
+            documents, attachments, and database backups within
+            privately managed infrastructure.
           </div>
         </div>
       </div>
@@ -709,15 +829,13 @@
     <div class="band-light">
       <div class="text-center mb-2">
         <div class="display-5">
-          Hide and protect your business data
+          Beyond standalone storage
         </div>
       </div>
 
       <div class="d-flex justify-content-center mb-5">
-        <div class="fs-4 text-center" style="max-width: 32em;">
-          Integrate your on-premises business apps with Hidden S3 and
-          keep sensitive documents and files on encrypted storage under
-          your control.
+        <div class="fs-4 text-center" style="max-width: 40em;">
+          Integrate your on-premises business applications with Hidden S3 and hide sensitive documents, attachments, and database backups in encrypted storage under your control.
         </div>
       </div>
 
@@ -726,7 +844,12 @@
           <div class="col-12 col-sm-6 col-md-3 mx-4 text-start">
             <div class="mb-3">
               <a href="img/sap.png" target="_blank" rel="noopener noreferrer">
-                <img src="img/sap.png" class="img-fluid screenshot" loading="lazy">
+                <img
+                  src="img/sap.png"
+                  class="img-fluid screenshot"
+                  loading="lazy"
+                  alt="SAP integration with Hidden S3"
+                >
               </a>
             </div>
             <div class="fs-4 fw-bold lh-sm">
@@ -744,7 +867,12 @@
           <div class="col-12 col-sm-6 col-md-3 mx-4 text-start">
             <div class="mb-3">
               <a href="img/odoo.png" target="_blank" rel="noopener noreferrer">
-                <img src="img/odoo.png" class="img-fluid screenshot" loading="lazy">
+                <img
+                  src="img/odoo.png"
+                  class="img-fluid screenshot"
+                  loading="lazy"
+                  alt="Odoo database backups with Hidden S3"
+                >
               </a>
             </div>
             <div class="fs-4 fw-bold lh-sm">
@@ -763,7 +891,12 @@
           <div class="col-12 col-sm-6 col-md-3 mx-4 text-start">
             <div class="mb-3">
               <a href="img/dynamics-365.png" target="_blank" rel="noopener noreferrer">
-                <img src="img/dynamics-365.png" class="img-fluid screenshot" loading="lazy">
+                <img
+                  src="img/dynamics-365.png"
+                  class="img-fluid screenshot"
+                  loading="lazy"
+                  alt="Microsoft Dynamics 365 database backups with Hidden S3"
+                >
               </a>
             </div>
             <div class="fs-4 fw-bold lh-sm">
@@ -789,9 +922,9 @@
     </div>
     
     <div class="d-flex justify-content-center mb-5">
-      <div class="fs-4 text-center" style="max-width: 30em;">
-        Combine Hidden S3 with established open-source tools for data
-        management, backup, recovery, analytics, and automation.
+      <div class="fs-4 text-center" style="max-width: 32em;">
+        Use the S3-compatible API to integrate Hidden S3 with open-source
+        tools for file management, backup, recovery, analytics, and automation.
       </div>
     </div>
 
@@ -800,7 +933,12 @@
         <div class="col-12 col-sm-6 col-md-2 mx-4 text-start">
           <div class="mb-3">
             <a href="img/aws-cli.png" target="_blank" rel="noopener noreferrer">
-              <img src="img/aws-cli.png" class="img-fluid screenshot" loading="lazy">
+              <img
+                src="img/aws-cli.png"
+                class="img-fluid screenshot"
+                loading="lazy"
+                alt="AWS CLI"
+              >
             </a>
           </div>
           <div class="fs-5 fw-bold lh-sm">
@@ -819,7 +957,12 @@
         <div class="col-12 col-sm-6 col-md-2 mx-4 text-start">
           <div class="mb-3">
             <a href="img/filestash.png" target="_blank" rel="noopener noreferrer">
-              <img src="img/filestash.png" class="img-fluid screenshot" loading="lazy">
+              <img
+                src="img/filestash.png"
+                class="img-fluid screenshot"
+                loading="lazy"
+                alt="Filestash"
+              >
             </a>
           </div>
           <div class="fs-5 fw-bold lh-sm">
@@ -838,7 +981,12 @@
         <div class="col-12 col-sm-6 col-md-2 mx-4 text-start">
           <div class="mb-3">
             <a href="img/restic.png" target="_blank" rel="noopener noreferrer">
-              <img src="img/restic.png" class="img-fluid screenshot" loading="lazy">
+              <img
+                src="img/restic.png"
+                class="img-fluid screenshot"
+                loading="lazy"
+                alt="restic"
+              >
             </a>
           </div>
           <div class="fs-5 fw-bold lh-sm">
@@ -857,7 +1005,12 @@
         <div class="col-12 col-sm-6 col-md-2 mx-4 text-start">
           <div class="mb-3">
             <a href="img/clickhouse.png" target="_blank" rel="noopener noreferrer">
-              <img src="img/clickhouse.png" class="img-fluid screenshot" loading="lazy">
+              <img
+                src="img/clickhouse.png"
+                class="img-fluid screenshot"
+                loading="lazy"
+                alt="ClickHouse"
+              >
             </a>
           </div>
           <div class="fs-5 fw-bold lh-sm">
@@ -883,22 +1036,20 @@
     </div>
 
     <div class="d-flex justify-content-center mb-5">
-      <div class="fs-4 text-center" style="max-width: 19em;">
-        Hidden S3 is ready to integrate with any
-        app that supports S3-compatible storage.
+      <div class="fs-4 text-center" style="max-width: 26em;">
+        S3 compatibility makes it possible to connect Hidden S3 to a wide range of existing applications, tools, and services.
       </div>
     </div>
 
     <div class="col-auto text-center mb-2">
-      <a href="https://github.com/artabramov/hidden-s3/blob/master/USER_GUIDE.md" target="_blank" rel="noopener noreferrer" class="btn btn-lg btn-primary">
+      <a href="https://github.com/artabramov/hidden-s3" target="_blank" rel="noopener noreferrer" class="btn btn-lg btn-primary">
         <iconify-icon icon="bxl:github" noobserver></iconify-icon> Get Started
       </a>
     </div>
 
     <div class="d-flex justify-content-center mb-12">
       <div class="text-center small text-muted">
-        Install from the source<br>
-        code on GitHub.
+        Install and run in minutes.
       </div>
     </div>
 

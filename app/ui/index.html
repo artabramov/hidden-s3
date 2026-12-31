@@ -1,427 +1,541 @@
 <!doctype html>
-<html lang="en"
-      data-bs-theme="dark"
-      data-api-prefix="/api/v1"
-      data-webgui-port="8080">
+<html lang="en" data-bs-theme="dark" data-api-prefix="/api/v1" data-webgui-port="8080">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="referrer" content="no-referrer">
-
   <title>Hidden S3 — Service GUI</title>
-
-  <link rel="icon" type="image/svg+xml" href="/ui/assets/favicon.svg">
-  <link rel="stylesheet" href="/ui/assets/bootstrap.min.css">
-  <link rel="stylesheet" href="/ui/assets/style.css">
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+  <link rel="stylesheet" href="/ui/assets/bootstrap-6.0.0-alpha.2.min.css">
+  <link rel="stylesheet" href="/ui/assets/bootstrap-icons-1.13.2.min.css">
 </head>
-
-<body class="bg-body-tertiary min-vh-100 d-flex flex-column">
-
-  <main class="container my-auto py-5">
-
-    <div class="row justify-content-center">
-      <div class="col-12 col-sm-10 col-md-8 col-lg-6 col-xl-5">
-
-        <div class="text-center mb-4">
-
-          <h1 class="display-5 brand-title mb-2">HIDDEN<span class="text-body-secondary">S3</span></h1>
-
-          <p class="text-body-secondary mb-2">
-            Manage storage, monitor its status, and control S3 access.
-          </p>
-
-        </div>
-
-        <div id="preview-notice" class="alert alert-primary" hidden>
-          Local preview — sample status only. Serve this page through Hidden S3 to enable actions.
-        </div>
-
-        <div class="toast-container position-fixed top-0 start-50 translate-middle-x p-3"
-             aria-live="polite"
-             aria-atomic="true">
-
-          <div id="message"
-               class="toast border border-secondary w-auto"
-               role="status">
-
-            <div id="message-text" class="toast-body text-center px-4">
-            </div>
-
-          </div>
-
-        </div>
-
-        <section class="mb-3">
-          <div class="py-4">
-
-            <div class="text-start mb-3 mx-4">
-
-              <span class="d-block small text-body-secondary mb-1">
-                State
-              </span>
-
-              <div class="d-flex align-items-center gap-3">
-
-                <div id="storage-status"
-                     class="fw-semibold text-danger"
-                     role="status">
-                  STORAGE IS NOT READY
-                </div>
-
-                <div id="browse-storage-container" hidden>
-
-                  <a id="open-storage"
-                     class="badge text-bg-light text-decoration-none disabled"
-                     target="_blank"
-                     rel="noopener noreferrer"
-                     aria-disabled="true"
-                     tabindex="-1">
-                    Browse
-                  </a>
-
-                </div>
-
-              </div>
-
-            </div>
-
-            <p id="operation-description"
-               class="text-body-secondary text-center mx-4"
-               aria-live="polite"
-               hidden></p>
-
-            <form id="operation-form" hidden>
-
-              <div class="text-start mb-3 mx-4">
-
-                <span class="d-block small text-body-secondary mb-1"
-                      id="operation-caption">
-                  Choose operation
-                </span>
-
-                <div class="dropdown">
-
-                  <button type="button"
-                          id="operation-select"
-                          class="btn btn-link dropdown-toggle text-body text-decoration-none fw-semibold border-0 p-0"
-                          data-bs-toggle="dropdown"
-                          aria-expanded="false"
-                          aria-labelledby="operation-caption operation-label"
-                          disabled>
-                    <span id="operation-label">Unavailable</span>
-                  </button>
-
-                  <ul class="dropdown-menu">
-
-                    <li>
-                      <button type="button"
-                              id="default-action-option"
-                              class="dropdown-item">
-                        Unavailable
-                      </button>
-                    </li>
-
-                    <li>
-                      <button type="button"
-                              id="reveal-option"
-                              class="dropdown-item"
-                              hidden
-                              disabled>
-                        Reveal credentials
-                      </button>
-                    </li>
-
-                    <li>
-                      <button type="button"
-                              id="rotate-option"
-                              class="dropdown-item"
-                              hidden
-                              disabled>
-                        Rotate master password
-                      </button>
-                    </li>
-
-                    <li>
-                      <button type="button"
-                              id="reset-option"
-                              class="dropdown-item"
-                              hidden
-                              disabled>
-                        Reset storage
-                      </button>
-                    </li>
-
-                  </ul>
-
-                </div>
-
-              </div>
-
-              <div class="mb-3 mx-4" id="password-field">
-
-                <div class="form-floating">
-
-                  <input type="password"
-                         name="master_password"
-                         id="password"
-                         class="form-control"
-                         placeholder="Master password"
-                         autocomplete="off"
-                         aria-describedby="password-error password-hint"
-                         required
-                         spellcheck="false">
-
-                  <label for="password" id="password-label">
-                    Master password
-                  </label>
-
-                </div>
-
-                <div id="password-error"
-                     class="small text-danger mt-1"
-                     role="alert"
-                     hidden></div>
-
-                <div id="password-hint" class="form-text" hidden>
-                  16–1024 characters, including upper- and lowercase letters and a digit.
-                </div>
-
-              </div>
-
-              <div class="mb-3 mx-4"
-                   id="changed-password-field"
-                   hidden>
-
-                <div class="form-floating">
-
-                  <input type="password"
-                         id="changed-password"
-                         class="form-control"
-                         placeholder="New master password"
-                         autocomplete="off"
-                         aria-describedby="changed-password-error changed-password-hint"
-                         minlength="16"
-                         maxlength="1024"
-                         spellcheck="false"
-                         disabled>
-
-                  <label for="changed-password"
-                         id="changed-password-label">
-                    New master password
-                  </label>
-
-                </div>
-
-                <div id="changed-password-error"
-                     class="small text-danger mt-1"
-                     role="alert"
-                     hidden></div>
-
-                <div id="changed-password-hint" class="form-text">
-                  16–1024 characters, including upper- and lowercase letters and a digit.
-                </div>
-
-              </div>
-
-              <div class="mb-3 mx-4"
-                   id="confirmation-field"
-                   hidden>
-
-                <div class="form-floating">
-
-                  <input type="password"
-                         id="confirmation"
-                         class="form-control"
-                         placeholder="Confirm master password"
-                         autocomplete="off"
-                         aria-describedby="confirmation-error"
-                         spellcheck="false"
-                         disabled>
-
-                  <label for="confirmation" id="confirmation-label">
-                    Confirm master password
-                  </label>
-
-                </div>
-
-                <div id="confirmation-error"
-                     class="small text-danger mt-1"
-                     role="alert"
-                     hidden></div>
-
-              </div>
-
-            </form>
-
-            <div class="list-group list-group-flush small mx-4 my-4">
-
-              <div class="list-group-item bg-transparent px-0 d-flex justify-content-between gap-2">
-                <span class="text-body-secondary">Version</span>
-                <strong id="version">—</strong>
-              </div>
-
-              <div class="list-group-item bg-transparent px-0 d-flex justify-content-between gap-2">
-                <span class="text-body-secondary">Storage initialized</span>
-                <strong id="initialized">—</strong>
-              </div>
-
-              <div class="list-group-item bg-transparent px-0 d-flex justify-content-between gap-2">
-                <span class="text-body-secondary">Encrypted filesystem</span>
-                <strong id="filesystem">—</strong>
-              </div>
-
-              <div class="list-group-item bg-transparent px-0 d-flex justify-content-between gap-2">
-                <span class="text-body-secondary">S3 gateway</span>
-                <strong id="gateway">—</strong>
-              </div>
-
-              <div class="list-group-item bg-transparent px-0 d-flex justify-content-between gap-2">
-                <span class="text-body-secondary">Watchdog</span>
-                <strong id="watchdog">—</strong>
-              </div>
-
-            </div>
-
-            <section id="credentials-panel"
-                    class="mx-4 mb-4 d-none">
-
-              <div id="passphrase-field" class="mb-3 d-none">
-
-                <span class="d-block small text-body-secondary mb-1">
-                  gocryptfs passphrase
-                </span>
-
-                <div id="gocryptfs-passphrase" class="fw-semibold text-break"></div>
-
-              </div>
-
-              <div class="mb-3">
-
-                <span class="d-block small text-body-secondary mb-1">
-                  S3 access key
-                </span>
-
-                <div id="access-key" class="fw-semibold text-break"></div>
-
-              </div>
-
-              <div class="mb-3">
-
-                <span class="d-block small text-body-secondary mb-1">
-                  S3 secret key
-                </span>
-
-                <div id="secret-key" class="fw-semibold text-break"></div>
-
-              </div>
-
-              <div id="tls-fields" class="d-none">
-
-                <div class="mb-3">
-
-                  <span class="d-block small text-body-secondary mb-1">
-                    TLS self-signed
-                  </span>
-
-                  <div id="tls-self-signed" class="fw-semibold text-break"></div>
-
-                </div>
-
-                <div class="mb-3">
-
-                  <span class="d-block small text-body-secondary mb-1">
-                    TLS expires in
-                  </span>
-
-                  <div id="tls-expiry" class="fw-semibold text-break"></div>
-
-                </div>
-
-                <div class="mb-3">
-
-                  <span class="d-block small text-body-secondary mb-1">
-                    TLS fingerprint
-                  </span>
-
-                  <div id="tls-fingerprint" class="fw-semibold text-break"></div>
-
-                </div>
-
-              </div>
-
-              <div class="text-center">
-
-                <button type="button"
-                        id="dismiss-credentials"
-                        class="badge text-bg-light border-0">
-                  Hide
-                </button>
-
-              </div>
-
-            </section>
-
-            <div id="submit-container" hidden>
-
-              <button type="submit"
-                      form="operation-form"
-                      class="btn btn-light d-block w-50 mx-auto"
-                      id="submit-button"
-                      disabled>
-                <span id="submit-label">Mount storage</span>
-              </button>
-
-            </div>
-
-            <div id="form-error"
-                 class="small text-danger text-center mt-2 mx-4"
-                 role="alert"
-                 hidden></div>
-
-            <div class="d-flex align-items-center justify-content-center gap-2 text-nowrap mt-2">
-
-              <span id="last-checked" class="small text-body-secondary">
-                Waiting for status
-              </span>
-
-              <button type="button"
-                      id="refresh"
-                      class="btn btn-link btn-sm link-secondary text-decoration-none p-0">
-                Refresh
-              </button>
-
-            </div>
-
-            <div class="d-flex align-items-center justify-content-center gap-2 small text-nowrap mt-5">
-
-              <a href="https://artabramov.github.io/hidden-s3/"
-                 class="link-secondary text-decoration-none"
-                 target="_blank"
-                 rel="noopener noreferrer">
-                Official website
-              </a>
-
-              <span class="text-body-secondary" aria-hidden="true">|</span>
-
-              <a href="https://github.com/artabramov/hidden-s3"
-                 class="link-secondary text-decoration-none"
-                 target="_blank"
-                 rel="noopener noreferrer">
-                Project repository
-              </a>
-
-            </div>
-
-          </div>
-        </section>
-
-      </div>
+<body class="bg-1 min-vh-100 d-flex align-items-center justify-content-center">
+  <main class="px-3 w-100" style="max-width: 24rem">
+    <div class="text-center mb-5">
+      <h1 class="fs-4xl mb-0"><span class="fw-bold">HIDDEN</span><span class="fw-lighter fg-secondary">S3</span></h1>
+      <p class="fg-secondary mb-0">v0.10.4</p>
     </div>
 
+    <div class="small fg-secondary">
+      Storage checked: <span id="state-checked">—</span>
+      <a href="#" class="fg-secondary" id="refresh">Refresh</a>
+    </div>
+    <div class="fw-bold fs-lg mb-5" id="storage-state">—</div>
+    <div class="small fg-secondary">Watchdog state</div>
+    <div class="fw-bold fs-lg mb-5" id="watchdog-state">—</div>
+    <p class="mb-5" id="storage-description"></p>
+    <div class="small fg-secondary mb-3">
+      Explore the
+      <a href="/docs" class="fg-secondary" target="_blank" rel="noopener noreferrer">REST API</a>
+    </div>
+    <button
+      class="btn-solid theme-primary"
+      type="button"
+      id="initialize-open"
+      data-bs-toggle="drawer"
+      data-bs-target="#initializeDrawer"
+      aria-controls="initializeDrawer"
+      hidden
+    >
+      Initialize storage
+      <i class="bi bi-arrow-right" aria-hidden="true"></i>
+    </button>
+    <div class="d-flex gap-3">
+      <div id="operations-menu" hidden>
+        <button
+          class="btn-solid theme-primary"
+          type="button"
+          data-bs-toggle="menu"
+          aria-expanded="false"
+        >
+          Choose operation
+          <i class="bi bi-chevron-down" aria-hidden="true"></i>
+        </button>
+        <div class="menu">
+          <button
+            class="menu-item"
+            type="button"
+            id="menu-mount"
+            data-bs-toggle="drawer"
+            data-bs-target="#mountDrawer"
+            aria-controls="mountDrawer"
+          >
+            Mount storage
+          </button>
+          <button
+            class="menu-item"
+            type="button"
+            id="menu-unmount"
+            data-bs-toggle="drawer"
+            data-bs-target="#unmountDrawer"
+            aria-controls="unmountDrawer"
+          >
+            Unmount storage
+          </button>
+          <button
+            class="menu-item"
+            type="button"
+            data-bs-toggle="drawer"
+            data-bs-target="#revealDrawer"
+            aria-controls="revealDrawer"
+          >
+            Reveal secrets
+          </button>
+          <button
+            class="menu-item"
+            type="button"
+            data-bs-toggle="drawer"
+            data-bs-target="#rotateDrawer"
+            aria-controls="rotateDrawer"
+          >
+            Rotate password
+          </button>
+          <hr class="menu-divider">
+          <button
+            class="menu-item theme-danger"
+            type="button"
+            data-bs-toggle="drawer"
+            data-bs-target="#resetDrawer"
+            aria-controls="resetDrawer"
+          >
+            Reset storage
+          </button>
+        </div>
+      </div>
+      <a
+        class="btn-outline theme-primary"
+        id="browse-versity"
+        href="#"
+        target="_blank"
+        rel="noopener noreferrer"
+        hidden
+      >
+        Explore storage
+        <i class="bi bi-arrow-right" aria-hidden="true"></i>
+      </a>
+    </div>
   </main>
 
-  <script src="/ui/assets/bootstrap.bundle.min.js"></script>
-  <script src="/ui/assets/script.js"></script>
+  <!-- Initialize storage -->
+  <dialog
+    class="drawer drawer-start bg-2"
+    id="initializeDrawer"
+    aria-labelledby="initializeDrawerLabel"
+  >
+    <div class="drawer-header">
+      <h5 class="drawer-title" id="initializeDrawerLabel">Initialize storage</h5>
+      <button type="button" class="btn-close" data-bs-dismiss="drawer" aria-label="Close"></button>
+    </div>
+    <div class="drawer-body">
+      <form>
+        <p class="mb-5">
+          During initialization, the app generates the required secrets, encrypts them with the master password, and stores them on a separate volume.
+        </p>
+        <p class="mb-5">
+          The master password must be 16–1024 characters long and contain at least one uppercase letter, one lowercase letter, and one digit.
+        </p>
+        <div class="form-field mb-3">
+          <div class="form-floating">
+            <label for="master-password">Master password</label>
+            <input
+              type="password"
+              class="form-control bg-1"
+              id="master-password"
+              name="master_password"
+              placeholder=" "
+              autocomplete="off"
+              spellcheck="false"
+              aria-describedby="init-error"
+            >
+          </div>
+          <div
+            class="strength-bar"
+            data-bs-strength
+            data-bs-input="#master-password"
+            data-bs-min-length="16"
+          ></div>
+          <div id="init-error" class="invalid-feedback"></div>
+        </div>
+        <div class="form-field mb-5">
+          <div class="form-floating">
+            <label for="confirm-master-password">Confirm master password</label>
+            <input
+              type="password"
+              class="form-control bg-1"
+              id="confirm-master-password"
+              name="confirm_master_password"
+              placeholder=" "
+              autocomplete="off"
+              spellcheck="false"
+              aria-describedby="init-confirm-error"
+            >
+          </div>
+          <div id="init-confirm-error" class="invalid-feedback"></div>
+        </div>
+        <div class="form-field mb-5">
+          <input
+            type="checkbox"
+            class="check bg-1"
+            id="init-warning"
+            name="init_warning"
+            required
+          >
+          <label for="init-warning">I understand that the master password cannot be recovered and that losing it will permanently prevent access to the data.</label>
+        </div>
+        <button type="submit" class="btn-solid theme-primary" id="init-submit" disabled>
+          Initialize storage
+          <i class="bi bi-arrow-right" aria-hidden="true"></i>
+        </button>
+      </form>
+    </div>
+  </dialog>
 
+  <!-- Mount storage -->
+  <dialog
+    class="drawer drawer-start bg-2"
+    id="mountDrawer"
+    aria-labelledby="mountDrawerLabel"
+  >
+    <div class="drawer-header">
+      <h5 class="drawer-title" id="mountDrawerLabel">Mount storage</h5>
+      <button type="button" class="btn-close" data-bs-dismiss="drawer" aria-label="Close"></button>
+    </div>
+    <div class="drawer-body">
+      <form>
+        <p class="mb-5">
+          Enter the master password to decrypt the storage secrets, mount the encrypted filesystem, and start the S3 gateway.
+        </p>
+        <div class="form-field mb-5">
+          <div class="form-floating">
+            <label for="mount-master-password">Master password</label>
+            <input
+              type="password"
+              class="form-control bg-1"
+              id="mount-master-password"
+              name="master_password"
+              placeholder=" "
+              autocomplete="off"
+              spellcheck="false"
+              aria-describedby="mount-error"
+            >
+          </div>
+          <div id="mount-error" class="invalid-feedback"></div>
+        </div>
+        <div class="form-field mb-5">
+          <input
+            type="checkbox"
+            class="check bg-1"
+            id="mount-warning"
+            name="mount_warning"
+            required
+          >
+          <label for="mount-warning">I understand that mounting the storage will make the data accessible through the S3 gateway to authorized users.</label>
+        </div>
+        <button type="submit" class="btn-solid theme-primary" id="mount-submit" disabled>
+          Mount storage
+          <i class="bi bi-arrow-right" aria-hidden="true"></i>
+        </button>
+      </form>
+    </div>
+  </dialog>
+
+  <!-- Unmount storage -->
+  <dialog
+    class="drawer drawer-start bg-2"
+    id="unmountDrawer"
+    aria-labelledby="unmountDrawerLabel"
+  >
+    <div class="drawer-header">
+      <h5 class="drawer-title" id="unmountDrawerLabel">Unmount storage</h5>
+      <button type="button" class="btn-close" data-bs-dismiss="drawer" aria-label="Close"></button>
+    </div>
+    <div class="drawer-body">
+      <form>
+        <p class="mb-5">
+          Enter the master password to stop the S3 gateway and unmount the encrypted filesystem. All stored data will remain encrypted and inaccessible until the storage is mounted again.
+        </p>
+        <div class="form-field mb-5">
+          <div class="form-floating">
+            <label for="unmount-master-password">Master password</label>
+            <input
+              type="password"
+              class="form-control bg-1"
+              id="unmount-master-password"
+              name="master_password"
+              placeholder=" "
+              autocomplete="off"
+              spellcheck="false"
+              aria-describedby="unmount-error"
+            >
+          </div>
+          <div id="unmount-error" class="invalid-feedback"></div>
+        </div>
+        <div class="form-field mb-5">
+          <input
+            type="checkbox"
+            class="check bg-1"
+            id="unmount-warning"
+            name="unmount_warning"
+            required
+          >
+          <label for="unmount-warning">I understand that unmounting the storage will make the data inaccessible through the S3 gateway to all users.</label>
+        </div>
+        <button type="submit" class="btn-solid theme-primary" id="unmount-submit" disabled>
+          Unmount storage
+          <i class="bi bi-arrow-right" aria-hidden="true"></i>
+        </button>
+      </form>
+    </div>
+  </dialog>
+
+  <!-- Reveal secrets -->
+  <dialog
+    class="drawer drawer-start bg-2"
+    id="revealDrawer"
+    aria-labelledby="revealDrawerLabel"
+  >
+    <div class="drawer-header">
+      <h5 class="drawer-title" id="revealDrawerLabel">Reveal secrets</h5>
+      <button type="button" class="btn-close" data-bs-dismiss="drawer" aria-label="Close"></button>
+    </div>
+    <div class="drawer-body">
+      <form>
+        <p class="mb-5">
+          Enter the master password to decrypt and display the filesystem passphrase and S3 root credentials. TLS certificate details will also be displayed.
+        </p>
+        <div class="form-field mb-5">
+          <div class="form-floating">
+            <label for="reveal-master-password">Master password</label>
+            <input
+              type="password"
+              class="form-control bg-1"
+              id="reveal-master-password"
+              name="master_password"
+              placeholder=" "
+              autocomplete="off"
+              spellcheck="false"
+              aria-describedby="reveal-error"
+            >
+          </div>
+          <div id="reveal-error" class="invalid-feedback"></div>
+        </div>
+        <div class="form-field mb-5">
+          <input
+            type="checkbox"
+            class="check bg-1"
+            id="reveal-warning"
+            name="reveal_warning"
+            required
+          >
+          <label for="reveal-warning">I understand that sensitive credentials will be displayed in plain text and may be visible to others.</label>
+        </div>
+        <button type="submit" class="btn-solid theme-primary" id="reveal-submit" disabled>
+          Reveal secrets
+          <i class="bi bi-arrow-right" aria-hidden="true"></i>
+        </button>
+      </form>
+    </div>
+  </dialog>
+
+  <!-- Revealed credentials -->
+  <dialog
+    class="drawer drawer-start bg-2"
+    id="credentialsDrawer"
+    aria-labelledby="credentialsDrawerLabel"
+  >
+    <div class="drawer-header">
+      <h5 class="drawer-title" id="credentialsDrawerLabel">Credentials</h5>
+      <button type="button" class="btn-close" data-bs-dismiss="drawer" aria-label="Close"></button>
+    </div>
+    <div class="drawer-body">
+      <div>
+        <div class="small fg-secondary">Gocryptfs passphrase</div>
+        <div class="fw-bold mb-3 text-break" id="cred-gocryptfs-passphrase"></div>
+        <div class="small fg-secondary">Versity access key</div>
+        <div class="fw-bold mb-3 text-break" id="cred-versity-access-key"></div>
+        <div class="small fg-secondary">Versity secret key</div>
+        <div class="fw-bold mb-5 text-break" id="cred-versity-secret-key"></div>
+        <div class="small fg-secondary">TLS self-signed</div>
+        <div class="fw-bold mb-3" id="cred-tls-self-signed"></div>
+        <div class="small fg-secondary">TLS days remaining</div>
+        <div class="fw-bold mb-3" id="cred-tls-days-remaining"></div>
+        <div class="small fg-secondary">TLS fingerprint</div>
+        <div class="fw-bold text-break" id="cred-tls-fingerprint"></div>
+      </div>
+    </div>
+  </dialog>
+
+  <!-- Rotate master password -->
+  <dialog
+    class="drawer drawer-start bg-2"
+    id="rotateDrawer"
+    aria-labelledby="rotateDrawerLabel"
+  >
+    <div class="drawer-header">
+      <h5 class="drawer-title" id="rotateDrawerLabel">Rotate master password</h5>
+      <button type="button" class="btn-close" data-bs-dismiss="drawer" aria-label="Close"></button>
+    </div>
+    <div class="drawer-body">
+      <form>
+        <p class="mb-5">
+          Enter the current master password to decrypt the filesystem passphrase and re-encrypt it with a new master password. The stored data and S3 credentials will remain unchanged.
+        </p>
+        <div class="form-field mb-5">
+          <div class="form-floating">
+            <label for="rotate-master-password">Current master password</label>
+            <input
+              type="password"
+              class="form-control bg-1"
+              id="rotate-master-password"
+              name="master_password"
+              placeholder=" "
+              autocomplete="off"
+              spellcheck="false"
+              aria-describedby="rotate-error"
+            >
+          </div>
+          <div id="rotate-error" class="invalid-feedback"></div>
+        </div>
+        <p class="mb-5">
+          The new master password must be 16–1024 characters long and contain at least one uppercase letter, one lowercase letter, and one digit.
+        </p>
+        <div class="form-field mb-3">
+          <div class="form-floating">
+            <label for="rotate-new-master-password">New master password</label>
+            <input
+              type="password"
+              class="form-control bg-1"
+              id="rotate-new-master-password"
+              name="new_master_password"
+              placeholder=" "
+              autocomplete="off"
+              spellcheck="false"
+              aria-describedby="rotate-new-error"
+            >
+          </div>
+          <div
+            class="strength-bar"
+            data-bs-strength
+            data-bs-input="#rotate-new-master-password"
+            data-bs-min-length="16"
+          ></div>
+          <div id="rotate-new-error" class="invalid-feedback"></div>
+        </div>
+        <div class="form-field mb-5">
+          <div class="form-floating">
+            <label for="rotate-confirm-master-password">Confirm new master password</label>
+            <input
+              type="password"
+              class="form-control bg-1"
+              id="rotate-confirm-master-password"
+              name="confirm_master_password"
+              placeholder=" "
+              autocomplete="off"
+              spellcheck="false"
+              aria-describedby="rotate-confirm-error"
+            >
+          </div>
+          <div id="rotate-confirm-error" class="invalid-feedback"></div>
+        </div>
+        <div class="form-field mb-5">
+          <input
+            type="checkbox"
+            class="check bg-1"
+            id="rotate-warning"
+            name="rotate_warning"
+            required
+          >
+          <label for="rotate-warning">I understand that the previous master password will no longer unlock the storage and that the new password cannot be recovered.</label>
+        </div>
+        <button type="submit" class="btn-solid theme-primary" id="rotate-submit" disabled>
+          Rotate master password
+          <i class="bi bi-arrow-right" aria-hidden="true"></i>
+        </button>
+      </form>
+    </div>
+  </dialog>
+
+  <!-- Reset storage -->
+  <dialog
+    class="drawer drawer-start bg-2"
+    id="resetDrawer"
+    aria-labelledby="resetDrawerLabel"
+  >
+    <div class="drawer-header">
+      <h5 class="drawer-title" id="resetDrawerLabel">Reset storage</h5>
+      <button type="button" class="btn-close" data-bs-dismiss="drawer" aria-label="Close"></button>
+    </div>
+    <div class="drawer-body">
+      <form>
+        <p class="mb-5">
+          Enter the master password to permanently delete the encrypted filesystem, all stored data, IAM settings, and storage secrets. TLS credentials will remain unchanged.
+        </p>
+        <div class="form-field mb-5">
+          <div class="form-floating">
+            <label for="reset-master-password">Master password</label>
+            <input
+              type="password"
+              class="form-control bg-1"
+              id="reset-master-password"
+              name="master_password"
+              placeholder=" "
+              autocomplete="off"
+              spellcheck="false"
+              aria-describedby="reset-error"
+            >
+          </div>
+          <div id="reset-error" class="invalid-feedback"></div>
+        </div>
+        <p class="mb-5">
+          To confirm this irreversible operation, type RESET in uppercase letters.
+        </p>
+        <div class="form-field mb-5">
+          <div class="form-floating">
+            <label for="reset-confirm-text">Type "RESET"</label>
+            <input
+              type="text"
+              class="form-control bg-1"
+              id="reset-confirm-text"
+              name="reset_confirm_text"
+              placeholder=" "
+              autocomplete="off"
+              spellcheck="false"
+            >
+          </div>
+        </div>
+        <div class="form-field mb-5">
+          <input
+            type="checkbox"
+            class="check bg-1"
+            id="reset-warning"
+            name="reset_warning"
+            required
+          >
+          <label for="reset-warning">I understand that resetting the storage will permanently delete all stored data and that this operation cannot be undone.</label>
+        </div>
+        <button type="submit" class="btn-solid theme-danger" id="reset-submit" disabled>
+          Reset storage
+          <i class="bi bi-arrow-right" aria-hidden="true"></i>
+        </button>
+      </form>
+    </div>
+  </dialog>
+
+  <div class="toast-container position-fixed top-0 start-50 translate-middle-x px-3 pt-8">
+    <div
+      id="success-toast"
+      class="toast bg-2"
+      role="status"
+      aria-live="polite"
+      aria-atomic="true"
+      data-bs-delay="5000"
+    >
+      <div class="toast-body">
+        <div id="success-toast-message" class="fs-md"></div>
+        <button type="button" class="btn-solid theme-secondary btn-sm mt-3" data-bs-dismiss="toast">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="/script.js"></script>
 </body>
 </html>
