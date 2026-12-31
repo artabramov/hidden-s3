@@ -67,9 +67,8 @@ The same capabilities are available through the Service REST API and
 the S3-compatible API, allowing storage management and data access to be
 automated using scripts, command-line tools, and third-party applications.
 
-| Service API — [https://localhost:8081/docs](https://localhost:8081/docs) | S3 API — [https://localhost:9000](https://localhost:9000) |
-|--------------------------------------------------------------------------|-----------------------------------------------------------|
-| [![Service API](./docs/img/rest-api.png)](./docs/img/rest-api.png)       | [![S3 API](./docs/img/s3-api.png)](./docs/img/s3-api.png) |
+- REST API — [https://localhost:8081/docs](https://localhost:8081/docs)
+- S3 API — [https://localhost:9000](https://localhost:9000)
 
 That's it — manage the storage in the browser, or use any S3-compatible
 client against the S3 API.
