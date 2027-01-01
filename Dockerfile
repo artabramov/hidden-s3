@@ -24,18 +24,26 @@ RUN apt-get update \
  && apt-get install -y --no-install-recommends gocryptfs fuse3 \
  && rm -rf /var/lib/apt/lists/*
 
-# SHA-256 of versitygw_1.8.0_linux_amd64.deb from the GitHub release.
-ARG VERSITYGW_SHA256=75fbd1d2f6b640e5d7cb7ac596286de02972ece0ca7dae2c74f66ade914fcc9f
+# SHA-256 checksums of VersityGW 1.8.0 packages from the GitHub release.
+ARG VERSITYGW_SHA256_AMD64=75fbd1d2f6b640e5d7cb7ac596286de02972ece0ca7dae2c74f66ade914fcc9f
+ARG VERSITYGW_SHA256_ARM64=06fcdf9ef14c0f7f8b000e17bd5409903f79eb602f6105ec4eb7d725c1ac3b4b
 
-RUN apt-get update \
- && apt-get install -y --no-install-recommends ca-certificates curl \
- && curl -fsSL \
-      https://github.com/versity/versitygw/releases/download/v1.8.0/versitygw_1.8.0_linux_amd64.deb \
-      -o /tmp/versitygw.deb \
- && echo "${VERSITYGW_SHA256}  /tmp/versitygw.deb" | sha256sum -c - \
- && apt-get install -y --no-install-recommends /tmp/versitygw.deb \
- && rm -f /tmp/versitygw.deb \
- && rm -rf /var/lib/apt/lists/*
+RUN set -e; \
+    ARCH="$(dpkg --print-architecture)"; \
+    case "${ARCH}" in \
+        amd64) VERSITYGW_SHA256="${VERSITYGW_SHA256_AMD64}" ;; \
+        arm64) VERSITYGW_SHA256="${VERSITYGW_SHA256_ARM64}" ;; \
+        *) echo "error: Unsupported architecture: ${ARCH}" >&2; exit 1 ;; \
+    esac; \
+    apt-get update \
+    && apt-get install -y --no-install-recommends ca-certificates curl \
+    && curl -fsSL \
+        "https://github.com/versity/versitygw/releases/download/v1.8.0/versitygw_1.8.0_linux_${ARCH}.deb" \
+        -o /tmp/versitygw.deb \
+    && echo "${VERSITYGW_SHA256} /tmp/versitygw.deb" | sha256sum -c - \
+    && apt-get install -y --no-install-recommends /tmp/versitygw.deb \
+    && rm -f /tmp/versitygw.deb \
+    && rm -rf /var/lib/apt/lists/*
 
 COPY . .
 RUN python -m pip install --no-cache-dir --upgrade pip \
