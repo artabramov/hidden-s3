@@ -46,7 +46,8 @@ RUN set -e; \
     && rm -rf /var/lib/apt/lists/*
 
 COPY . .
-RUN python -m pip install --no-cache-dir --upgrade pip \
- && python -m pip install --no-cache-dir -r requirements.txt
+RUN chmod +x entrypoint.sh \
+    && python -m pip install --no-cache-dir --upgrade pip \
+    && python -m pip install --no-cache-dir -r requirements.txt
 
 ENTRYPOINT ["./entrypoint.sh"]
