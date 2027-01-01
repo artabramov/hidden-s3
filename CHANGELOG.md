@@ -1,5 +1,9 @@
 # Changelog
 
+## [0.10.6] - 2027-01-01
+- Added **ECOSYSTEM.md**, a curated list of open-source projects that support custom S3 endpoints. Updated **CONTRIBUTING.md**, **README.md**, and the **GitHub Pages** landing page to link to it.
+- Updated the **GitHub Pages** landing page: an **Open source** badge, a **Mastodon** updates link, and a **Free** pricing-style block for every use case.
+
 ## [0.10.5] - 2026-12-31
 - Rebuilt the **Service GUI** on **Bootstrap 6**: drawers for initialize, mount, unmount, reveal, rotate, and reset; state-aware status copy; and an **Explore storage** link to the S3 WebGUI when storage is mounted.
 - Updated the **GitHub Pages** landing page, including new Service GUI screenshots and carousel indicators.
