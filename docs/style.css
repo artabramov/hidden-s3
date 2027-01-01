@@ -174,12 +174,13 @@ a:has(> .screenshot) {
 }
 
 .hero-letter {
+  color: #004C99;
   transition: color 0.5s ease-in-out;
 }
 
 .hero-letter:hover {
   cursor: crosshair;
-  color: #fff;
+  color: #e9ecef;
   transition-duration: 0s;
 }
 
