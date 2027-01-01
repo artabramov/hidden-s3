@@ -45,14 +45,6 @@ img {
   box-shadow: 0 0 0 0.15rem rgba(110, 168, 254, 0.35);
 }
 
-.site-nav-version {
-  color: rgba(255, 255, 255, 0.72);
-  font-size: 0.8rem;
-  font-weight: 400;
-  white-space: nowrap;
-  line-height: 1;
-}
-
 .site-nav-tag {
   color: rgba(255, 255, 255, 0.55);
   background: rgba(255, 255, 255, 0.08);

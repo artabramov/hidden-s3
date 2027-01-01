@@ -40,6 +40,7 @@ If you like it, star it ⭐ — it helps discoverability. Thank you!
 - User guide: [USER_GUIDE.md](./USER_GUIDE.md)
 - Architectural decisions: [ADR.md](./ADR.md)
 - OWASP self-assessment: [SECURITY.md](./SECURITY.md)
+- S3-compatible ecosystem: [ECOSYSTEM.md](./ECOSYSTEM.md)
 
 ## Quick start
 
