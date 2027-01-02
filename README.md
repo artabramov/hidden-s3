@@ -44,8 +44,8 @@ If you like it, star it ⭐ — it helps discoverability. Thank you!
 
 ## Quick start
 
-On a Linux host, run the following command from the project root
-(requires Make, Docker, and FUSE support):
+On a 64-bit Linux host (`amd64` or `arm64`), run the following command
+from the project root (requires Make, Docker, and FUSE support):
 
 ```sh
 make install FORCE=1

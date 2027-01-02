@@ -1,5 +1,9 @@
 # Changelog
 
+## [0.11.0] - 2027-01-02
+- Added native **ARM64** support alongside **AMD64**, with automatic architecture detection and SHA-256 verification of the corresponding VersityGW package during Docker image builds.
+- Fixed installation from ZIP archives by automatically setting executable permissions on **entrypoint.sh** during Docker image builds.
+
 ## [0.10.6] - 2027-01-01
 - Added **ECOSYSTEM.md**, a curated list of open-source projects that support custom S3 endpoints. Updated **CONTRIBUTING.md**, **README.md**, and the **GitHub Pages** landing page to link to it.
 - Updated the **GitHub Pages** landing page: an **Open source** badge, a **Mastodon** updates link, and a **Free** pricing-style block for every use case.

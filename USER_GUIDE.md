@@ -206,14 +206,6 @@ git clone https://github.com/artabramov/hidden-s3.git
 cd hidden-s3
 ```
 
-Without Git, download the source code from GitHub using `Code` →
-`Download ZIP`, extract the archive, and make the startup script
-executable:
-
-```sh
-chmod +x entrypoint.sh
-```
-
 Run all `make` commands in this guide from the project directory.
 `make install` builds the Docker image locally from the checked-out tree.
 
