@@ -218,8 +218,7 @@ management of `VersityGW` IAM users and bucket policies (see A01/A02/A06).
 
 4. The runtime environment is built from a minimal container image with a
    limited set of system packages (`gocryptfs`, `fuse3`, `VersityGW`, and
-   their dependencies). The image targets `amd64` only, matching the
-   `VersityGW` release artifact.
+   their dependencies). The image targets `amd64` and `arm64`, using the corresponding `VersityGW` release artifact.
 
 5. Dependency and image scanning are not enforced automatically as part
    of the build or runtime. Security of the supply chain depends on

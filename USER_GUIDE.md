@@ -172,8 +172,8 @@ credentials. The master password itself is never stored anywhere.
 
 ## System requirements
 
-You need a Linux host with an `x86_64` (`amd64`) processor and the
-following software. Everything else is included in the Docker image.
+You need a 64-bit Linux host (`amd64` or `arm64`) with the following
+software. Everything else is included in the Docker image.
 
 | Requirement   | Why it is needed                                | How to check         |
 |---------------|-------------------------------------------------|----------------------|
@@ -195,8 +195,7 @@ If something is missing, see the installation instructions for
 GNU Make can be installed with `sudo apt install make`.
 
 > [!NOTE]
-> Other processor architectures are not supported because the image
-> includes a precompiled `VersityGW` package for `amd64`.
+> 32-bit architectures are not supported.
 
 ## Downloading the source code
 
