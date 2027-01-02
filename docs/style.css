@@ -308,6 +308,19 @@ a:has(> .screenshot) {
   margin-bottom: 0 !important;
 }
 
+/* White bands */
+
+.band-white {
+  position: relative;
+  margin: -5rem 0 8rem;
+  padding: 5rem 0 2rem;
+  background-color: #fff;
+}
+
+.band-white > :last-child {
+  margin-bottom: 0 !important;
+}
+
 /* Footer */
 
 .site-footer {
