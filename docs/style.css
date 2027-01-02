@@ -166,13 +166,16 @@ a:has(> .screenshot) {
 }
 
 .hero-letter {
-  color: #004C99;
+  background: linear-gradient(180deg, #1d75cc 0%, #004C99 28%, #002b5c 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
   transition: color 0.5s ease-in-out;
 }
 
 .hero-letter:hover {
   cursor: crosshair;
-  color: #e9ecef;
+  color: #f1f3f5;
   transition-duration: 0s;
 }
 
